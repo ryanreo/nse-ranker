@@ -1,6 +1,7 @@
 """Command line: python -m nse_ranker <command>"""
 import argparse
 import json
+import sys
 import textwrap
 from collections import Counter
 from datetime import date, timedelta
@@ -182,6 +183,11 @@ def show_news(db, ticker, days):
 
 
 def main():
+    # Source and AI text can hold characters the Windows console code page lacks (e.g. "→");
+    # print a stand-in instead of crashing a long run.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="replace")
     parser = argparse.ArgumentParser(prog="nse_ranker", description="Rank my NSE watchlist.")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("watchlist", help="list the stocks and their status")
@@ -209,6 +215,11 @@ def main():
     show.add_argument("--days", type=int, default=14)
 
     news_actions.add_parser("tag", help="have Haiku read and tag new matched articles")
+    results_cmd = news_actions.add_parser(
+        "results", help="backfill results stories and read their EPS, for the quality factor")
+    results_cmd.add_argument("--days", type=int, default=400, help="how far back (default 400)")
+    results_cmd.add_argument("--lists", type=int, default=4,
+                             help="newest sitemap post lists to search (default 4)")
 
     opinion_cmd = commands.add_parser("opinion", help="online opinion from Reddit and X")
     opinion_actions = opinion_cmd.add_subparsers(dest="action", required=True)
@@ -245,6 +256,15 @@ def main():
         elif args.action == "tag":
             read, kept = insights.tag_pending(db, load_watchlist())
             print(f"Haiku read {read} articles and kept {kept} tags.")
+        elif args.action == "results":
+            since = (date.today() - timedelta(days=args.days)).isoformat()
+            print(f"Looking for results stories since {since}...")
+            for source, count in news.fetch_results(db, since, newest_lists=args.lists,
+                                                    progress=print).items():
+                print(f"  {source}: {count} results stories in range")
+            read, kept = reported_eps.read_results(db, load_watchlist(), since, progress=print)
+            print(f"AI read {read} results articles and kept {kept} EPS figures; "
+                  f"{len(reported_eps.latest_growth(db))} stocks now have EPS growth.")
         else:
             show_news(db, args.ticker, args.days)
     elif args.command == "opinion":

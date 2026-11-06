@@ -27,6 +27,7 @@ python -m nse_ranker news fetch         # read the news sources in news.toml (ru
 python -m nse_ranker news fetch --backfill   # also older pages, last 30 days (first run)
 python -m nse_ranker news show KCB      # one stock's news; without a ticker, mentions per stock
 python -m nse_ranker news tag           # Haiku reads and tags new articles (rank also does this)
+python -m nse_ranker news results       # results stories from the last 400 days -> EPS growth (quality)
 python -m nse_ranker opinion fetch      # Reddit and X posts per stock, summarised by Haiku (--refresh)
 python -m nse_ranker rank               # ranked list with Haiku's review (--top N, --no-save, --no-ai)
 python -m nse_ranker export --push      # write the dashboard tables and push them to Supabase
