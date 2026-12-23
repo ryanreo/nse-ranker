@@ -1,334 +1,698 @@
 <meta name="dash-one-writer">
 <style>
-  .nse { display: grid; gap: var(--cds-gap-lg); font-family: var(--font-anthropic-sans); }
-  .nse-head { display: grid; gap: var(--cds-gap-xs); }
-  .nse-head h1 { margin: 0; font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); text-wrap: balance; }
-  .nse-lead { margin: 0; max-width: 70ch; color: var(--color-fg); }
-  .nse-note { margin: 0; color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); max-width: 70ch; }
-  .nse b { font-weight: var(--cds-font-weight-medium); }
-  .nse-guide-toggle { all: unset; cursor: pointer; color: var(--color-fg); text-decoration: underline; text-decoration-color: var(--color-border-line); text-underline-offset: 3px; }
-  .nse-guide-toggle:hover { text-decoration-color: currentColor; }
-  .nse-guide-toggle:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 2px; border-radius: 2px; }
-  .nse-guide { display: grid; gap: var(--cds-gap-md); grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); padding: var(--cds-pad-lg); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); font-size: var(--cds-font-size-caption); }
-  .nse-guide h3 { margin: 0 0 var(--cds-gap-xs); font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); }
-  .nse-guide p { margin: 0; color: var(--color-fg-muted); line-height: 1.5; }
-  .nse-foot { margin: 0; color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); max-width: 80ch; }
+  .nse { display: grid; gap: var(--cds-gap-lg); font-family: var(--font-sans); }
 
-  .nse-tiles { display: grid; gap: var(--cds-gap-md); grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); }
-  .nse-tile { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-md) var(--cds-pad-lg); display: grid; gap: var(--cds-gap-xs); }
+  /* Header & primary navigation */
+  .nse-topbar { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--cds-gap-md); padding-bottom: var(--cds-pad-md); border-bottom: 1px solid var(--color-border-line); }
+  .nse-head { display: grid; gap: 0.35rem; }
+  .nse-brand { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.65rem; }
+  .nse-head h1 { margin: 0; font-family: var(--font-serif); font-weight: 400; font-size: clamp(1.5rem, 2.4vw, 1.95rem); letter-spacing: -0.015em; }
+  .nse-version-pill { font-size: 0.72rem; font-weight: 600; color: var(--color-accent); background: var(--color-accent-soft); padding: 0.15rem 0.5rem; border-radius: 999px; letter-spacing: 0.02em; }
+  .nse-lead { margin: 0; max-width: 74ch; color: var(--color-fg); font-size: var(--cds-font-size-body); }
+  .nse-note { margin: 0; color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); max-width: 76ch; }
+  .nse b { font-weight: var(--cds-font-weight-medium); }
+
+  .nse-nav { display: flex; flex-wrap: wrap; gap: 0.35rem; background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: 10px; padding: 0.25rem; }
+  .nse-nav button {
+    font: inherit; font-size: var(--cds-font-size-caption); font-weight: 500;
+    color: var(--color-fg-muted); background: transparent; border: 0; border-radius: 7px;
+    padding: 0.45rem 0.85rem; cursor: pointer; transition: background 140ms ease, color 140ms ease;
+    white-space: nowrap;
+  }
+  .nse-nav button:hover { color: var(--color-fg); background: var(--color-surface-2); }
+  .nse-nav button[aria-current="page"] { color: var(--color-fg); background: var(--color-accent-soft); color: var(--color-accent); font-weight: 600; }
+  .nse-nav button:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+
+  .nse-linkbtn {
+    display: inline-flex; align-items: center; gap: 0.35rem;
+    font: inherit; font-size: var(--cds-font-size-caption); font-weight: 600;
+    color: var(--color-accent); background: var(--color-accent-soft);
+    border: 1px solid transparent; border-radius: 6px; padding: 0.35rem 0.7rem; cursor: pointer;
+    transition: border-color 140ms ease, transform 140ms ease;
+  }
+  .nse-linkbtn:hover { border-color: var(--color-accent); }
+  .nse-linkbtn:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+
+  .nse-guide-toggle { all: unset; cursor: pointer; color: var(--color-accent); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+  .nse-guide-toggle:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; border-radius: 2px; }
+  .nse-guide { display: grid; gap: var(--cds-gap-md); grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); padding: var(--cds-pad-lg); background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); font-size: var(--cds-font-size-caption); }
+  .nse-guide h3 { margin: 0 0 var(--cds-gap-xs); font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); }
+  .nse-guide p { margin: 0; color: var(--color-fg-muted); line-height: 1.55; }
+  .nse-foot { margin: 0; color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); max-width: 90ch; border-top: 1px solid var(--color-border-line); padding-top: var(--cds-pad-md); }
+
+  /* Summary tiles */
+  .nse-tiles { display: grid; gap: var(--cds-gap-md); grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.5rem), 1fr)); }
+  .nse-tile { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-md) var(--cds-pad-lg); display: grid; gap: 0.2rem; }
   .nse-tile span { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
-  .nse-tile b { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); font-variant-numeric: tabular-nums; }
+  .nse-tile b { font-family: var(--font-serif); font-weight: 400; font-size: var(--cds-font-size-title); font-variant-numeric: tabular-nums; line-height: 1.15; }
+  .nse-tile small { color: var(--color-fg-muted); font-size: 0.74rem; }
   .nse .nse-ok { color: var(--color-ok); }
   .nse .nse-warn { color: var(--color-warn); }
   .nse .nse-bad { color: var(--color-bad); }
 
-  .nse-main { display: grid; gap: var(--cds-gap-md); grid-template-columns: repeat(auto-fit, minmax(min(100%, 30rem), 1fr)); align-items: start; }
+  /* Cards & workspace */
+  .nse-view { display: grid; gap: var(--cds-gap-lg); }
+  .nse-main { display: grid; gap: var(--cds-gap-md); grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr); align-items: start; }
+  @media (max-width: 1080px) { .nse-main { grid-template-columns: 1fr; } }
   .nse-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); display: grid; gap: var(--cds-gap-sm); min-width: 0; }
+  .nse-card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--cds-gap-sm); }
   .nse-card h2 { margin: 0; font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); }
   .nse-card h3 { margin: var(--cds-gap-sm) 0 0; font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); }
-  .nse-card > p, .nse-sub { margin: 0; color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+  .nse-card > p, .nse-sub { margin: 0; color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); line-height: 1.5; }
 
+  /* Controls */
   .nse-controls { display: flex; flex-wrap: wrap; gap: var(--cds-gap-sm); }
-  .nse-controls input, .nse-controls select { font: inherit; font-size: var(--cds-font-size-caption); color: var(--color-fg); background: var(--color-bg); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-xs) var(--cds-pad-sm); min-width: 0; }
-  .nse-controls input { flex: 1 1 12rem; }
+  .nse-controls input, .nse-controls select {
+    font: inherit; font-size: var(--cds-font-size-caption); color: var(--color-fg);
+    background: var(--color-bg); border: 1px solid var(--color-border-line); border-radius: 6px;
+    padding: 0.4rem 0.6rem; min-width: 0;
+  }
+  .nse-controls input { flex: 1 1 11rem; }
 
-  .nse-scroll { max-height: 38rem; overflow: auto; border-top: 1px solid var(--color-border-line); }
+  /* Tables — fixed header padding & clean overflow */
+  .nse-scroll { max-height: 40rem; overflow: auto; border-top: 1px solid var(--color-border-line); }
   .nse-table { width: 100%; border-collapse: collapse; font-size: var(--cds-font-size-caption); font-variant-numeric: tabular-nums; }
-  .nse-table th { position: sticky; top: 0; background: var(--color-panel); text-align: left; font-weight: var(--cds-font-weight-medium); color: var(--color-fg-muted); padding: 0; border-bottom: 1px solid var(--color-border-line); white-space: nowrap; z-index: 1; }
-  .nse-table th button { all: unset; cursor: pointer; display: block; padding: var(--cds-pad-xs) var(--cds-pad-sm); }
-  .nse-table th button:focus-visible { outline: 2px solid var(--color-fg); outline-offset: -2px; }
+  .nse-table th {
+    position: sticky; top: 0; background: var(--color-panel); text-align: left;
+    font-weight: var(--cds-font-weight-medium); color: var(--color-fg-muted);
+    padding: 0.45rem 0.5rem; border-bottom: 1px solid var(--color-border-line);
+    white-space: nowrap; z-index: 1;
+  }
+  .nse-table th:has(button) { padding: 0; }
+  .nse-table th button {
+    all: unset; box-sizing: border-box; cursor: pointer; display: block; width: 100%;
+    padding: 0.45rem 0.36rem; color: inherit; white-space: nowrap;
+  }
+  .nse-table th.nse-num button { text-align: right; }
+  .nse-table th button:hover { color: var(--color-fg); }
+  .nse-table th button:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -2px; }
   .nse-table th.nse-num, .nse-table td.nse-num { text-align: right; }
-  .nse-table td { padding: var(--cds-pad-xs) var(--cds-pad-sm); border-bottom: 1px solid var(--color-border-line); vertical-align: middle; }
-  .nse-rank tbody tr { cursor: pointer; }
-  .nse-rank tbody tr:hover, .nse-rank tbody tr:focus-visible { background: var(--color-bg); outline: none; }
-  .nse-rank tbody tr.nse-picked { background: var(--color-bg); box-shadow: inset 3px 0 0 var(--color-fg); }
-  .nse-tick { font-weight: var(--cds-font-weight-medium); }
-  .nse-scorecell { display: flex; align-items: center; gap: var(--cds-gap-xs); min-width: 6.5rem; }
-  .nse-scorecell i { display: block; height: 0.5rem; border-radius: var(--cds-radius); background: var(--cds-chart-muted); }
-  .nse-scorecell i.nse-top { background: var(--color-fg); }
-  .nse-chip { display: inline-block; padding: 0 var(--cds-pad-xs); border: 1px solid currentColor; border-radius: var(--cds-radius); font-size: var(--cds-font-size-caption); line-height: 1.5; white-space: nowrap; }
-  .nse-move { color: var(--color-fg-muted); }
-  @container nse (max-width: 40rem) { .nse-hide-narrow { display: none; } }
-  .nse-rankcard { container: nse / inline-size; }
+  .nse-table td { padding: 0.42rem 0.36rem; border-bottom: 1px solid var(--color-border-line); vertical-align: middle; }
+  .nse-table td.nse-nowrap { white-space: nowrap; }
+  .nse-table td.nse-company { max-width: 7.6rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-  .nse-detail h2 { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); }
-  .nse-explain { margin: 0; max-width: 70ch; line-height: 1.55; }
-  .nse-two { display: grid; gap: var(--cds-gap-md); grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); }
-  .nse-factors { display: grid; gap: var(--cds-gap-xs); font-size: var(--cds-font-size-caption); }
-  .nse-factor { display: grid; grid-template-columns: 7.5rem 1fr 3.75rem; align-items: center; gap: var(--cds-gap-sm); }
-  .nse-factor > :last-child { white-space: nowrap; }
-  .nse-factor .nse-bar { height: 0.6rem; border-radius: var(--cds-radius); background: var(--color-bg); overflow: hidden; }
-  .nse-factor .nse-bar i { display: block; height: 100%; border-radius: var(--cds-radius); background: var(--color-fg); }
-  .nse-factor .nse-bar i.nse-none { background: transparent; }
-  .nse-factor em { font-style: normal; color: var(--color-fg-muted); }
+  .nse-rank tbody tr { cursor: pointer; }
+  .nse-rank tbody tr:hover, .nse-rank tbody tr:focus-visible { background: var(--color-surface-2); outline: none; }
+  .nse-rank tbody tr.nse-picked { background: var(--color-accent-soft); box-shadow: inset 3px 0 0 var(--color-accent); }
+  .nse-tick { font-weight: 700; letter-spacing: 0.01em; }
+  .nse-scorecell { display: inline-flex; align-items: center; gap: 0.3rem; min-width: 4.5rem; }
+  .nse-scorecell i { display: block; height: 0.45rem; border-radius: 3px; background: var(--cds-chart-muted); }
+  .nse-scorecell i.nse-top { background: var(--color-accent); }
+
+  .nse-chip { display: inline-block; padding: 0.05rem 0.42rem; border: 1px solid currentColor; border-radius: 999px; font-size: 0.74rem; font-weight: 600; line-height: 1.45; white-space: nowrap; }
+  .nse-chip-soft { border-color: transparent; background: var(--color-surface-2); color: var(--color-fg-muted); font-weight: 500; }
+  .nse-chip-ziidi { border-color: transparent; background: var(--color-ok-soft); color: var(--color-ok); }
+  .nse-chip-accent { border-color: transparent; background: var(--color-accent-soft); color: var(--color-accent); }
+  .nse-move { color: var(--color-fg-muted); }
+  .nse-rankcard { container: nse / inline-size; }
+  @container nse (max-width: 46rem) { .nse-hide-med { display: none; } }
+  @container nse (max-width: 34rem) { .nse-hide-narrow { display: none; } }
+
+  /* Stock detail panel */
+  .nse-detail h2 { font-family: var(--font-serif); font-weight: 400; font-size: var(--cds-font-size-title); }
+  .nse-explain { margin: 0; max-width: 70ch; line-height: 1.6; }
+  .nse-two { display: grid; gap: var(--cds-gap-md); grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
+  .nse-factors { display: grid; gap: 0.42rem; font-size: var(--cds-font-size-caption); }
+  .nse-factor { display: grid; grid-template-columns: 7.4rem 1fr 4.4rem; align-items: center; gap: var(--cds-gap-sm); }
+  .nse-factor > :last-child { white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; }
+  .nse-factor .nse-bar { position: relative; height: 0.58rem; border-radius: 4px; background: var(--color-bg); overflow: hidden; }
+  .nse-factor .nse-bar::after { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: var(--color-border-line); }
+  .nse-factor .nse-bar i { display: block; height: 100%; border-radius: 4px; background: var(--color-accent); }
+  .nse-factor .nse-bar i.nse-none { background: var(--cds-chart-muted); opacity: 0.35; }
+  .nse-factor em { font-style: normal; color: var(--color-fg-muted); font-size: 0.74rem; }
   .nse-chart { position: relative; min-height: 11rem; }
-  .nse-tip { position: absolute; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); border-radius: var(--cds-radius); box-shadow: var(--cds-shadow-popover); padding: var(--cds-pad-xs) var(--cds-pad-sm); font-size: var(--cds-font-size-caption); white-space: nowrap; }
+  .nse-tip { position: absolute; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); border-radius: var(--cds-radius); box-shadow: var(--cds-shadow-popover); padding: var(--cds-pad-xs) var(--cds-pad-sm); font-size: var(--cds-font-size-caption); white-space: nowrap; z-index: 4; }
   .nse-tip span { color: var(--cds-text-secondary); display: block; }
   .nse-news { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--cds-gap-sm); font-size: var(--cds-font-size-caption); }
-  .nse-news li { display: grid; gap: 2px; }
-  .nse-news a { color: var(--color-fg); }
+  .nse-news li { display: grid; gap: 2px; padding-bottom: 0.45rem; border-bottom: 1px solid var(--color-border-line); }
+  .nse-news li:last-child { border-bottom: 0; padding-bottom: 0; }
+  .nse-news a { color: var(--color-fg); text-decoration-color: var(--color-border-line); }
+  .nse-news a:hover { color: var(--color-accent); }
   .nse-news small { color: var(--color-fg-muted); }
+  .nse-quote { margin: 0.2rem 0 0; padding-left: 0.6rem; border-left: 2px solid var(--color-border-line); color: var(--color-fg-muted); font-style: italic; font-size: 0.78rem; }
 
   .nse-tabs { display: flex; flex-wrap: wrap; gap: var(--cds-gap-xs); border-bottom: 1px solid var(--color-border-line); }
-  .nse-tabs button { font: inherit; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); background: none; border: 0; border-bottom: 2px solid transparent; padding: var(--cds-pad-xs) var(--cds-pad-sm); cursor: pointer; }
-  .nse-tabs button[aria-selected="true"] { color: var(--color-fg); border-bottom-color: var(--color-fg); font-weight: var(--cds-font-weight-medium); }
-  .nse-tabs button:focus-visible { outline: 2px solid var(--color-fg); outline-offset: -2px; }
+  .nse-tabs button { font: inherit; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); background: none; border: 0; border-bottom: 2px solid transparent; padding: 0.45rem 0.65rem; cursor: pointer; }
+  .nse-tabs button[aria-selected="true"] { color: var(--color-fg); border-bottom-color: var(--color-accent); font-weight: 600; }
+  .nse-tabs button:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -2px; }
   .nse-pane { display: grid; gap: var(--cds-gap-sm); }
-  .nse-metrics { margin: 0; display: grid; gap: var(--cds-gap-sm); grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); }
-  .nse-metrics > div { background: var(--color-bg); border-radius: var(--cds-radius); padding: var(--cds-pad-sm); display: grid; gap: 2px; }
-  .nse-metrics dt { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
-  .nse-metrics dd { margin: 0; font-family: var(--font-anthropic-serif); font-size: var(--cds-font-size-heading); font-variant-numeric: tabular-nums; }
+  .nse-metrics { margin: 0; display: grid; gap: var(--cds-gap-sm); grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.8rem), 1fr)); }
+  .nse-metrics > div { background: var(--color-surface-2); border: 1px solid var(--color-border-line); border-radius: 6px; padding: 0.55rem 0.65rem; display: grid; gap: 2px; }
+  .nse-metrics dt { color: var(--color-fg-muted); font-size: 0.75rem; }
+  .nse-metrics dd { margin: 0; font-family: var(--font-serif); font-size: 1.08rem; font-variant-numeric: tabular-nums; }
   .nse-range { position: relative; height: 2.75rem; }
-  .nse-range .nse-track { position: absolute; left: 0; right: 0; top: 0.9rem; height: 0.4rem; border-radius: var(--cds-radius); background: var(--color-bg); }
-  .nse-range .nse-mark { position: absolute; top: 0.55rem; width: 2px; height: 1.1rem; background: var(--color-fg); }
+  .nse-range .nse-track { position: absolute; left: 0; right: 0; top: 0.9rem; height: 0.42rem; border-radius: 4px; background: var(--color-bg); }
+  .nse-range .nse-mark { position: absolute; top: 0.52rem; width: 3px; height: 1.15rem; border-radius: 2px; background: var(--color-accent); }
   .nse-range .nse-lo, .nse-range .nse-hi { position: absolute; top: 1.6rem; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); font-variant-numeric: tabular-nums; }
   .nse-range .nse-hi { right: 0; }
-  .nse-posts { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--cds-gap-sm); max-height: 30rem; overflow: auto; }
-  .nse-posts li { background: var(--color-bg); border-radius: var(--cds-radius); padding: var(--cds-pad-sm); display: grid; gap: var(--cds-gap-xs); font-size: var(--cds-font-size-caption); }
+  .nse-posts { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--cds-gap-sm); max-height: 28rem; overflow: auto; }
+  .nse-posts li { background: var(--color-surface-2); border: 1px solid var(--color-border-line); border-radius: 6px; padding: var(--cds-pad-sm); display: grid; gap: var(--cds-gap-xs); font-size: var(--cds-font-size-caption); }
   .nse-posts small { color: var(--color-fg-muted); }
   .nse-posts p { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
 
-  .nse-lower { display: grid; gap: var(--cds-gap-md); grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); align-items: start; }
+  .nse-lower { display: grid; gap: var(--cds-gap-md); grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); align-items: start; }
   .nse-small { max-height: 24rem; }
+
+  /* ==================== HOW WE CALCULATE (METHODOLOGY VIEW) ==================== */
+  .m-hero {
+    background: linear-gradient(135deg, var(--color-panel) 0%, var(--color-surface-2) 100%);
+    border: 1px solid var(--color-border-line); border-radius: 12px; padding: 1.5rem;
+    display: grid; gap: 1rem;
+  }
+  .m-hero-top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem; }
+  .m-hero h2 { margin: 0; font-family: var(--font-serif); font-weight: 400; font-size: clamp(1.35rem, 2.2vw, 1.85rem); }
+  .m-hero p { margin: 0.35rem 0 0; max-width: 72ch; color: var(--color-fg-muted); font-size: var(--cds-font-size-body); }
+  .m-picker { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+  .m-picker label { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); font-weight: 600; }
+  .m-picker select { font: inherit; font-size: var(--cds-font-size-caption); font-weight: 600; color: var(--color-fg); background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: 7px; padding: 0.45rem 0.75rem; min-width: 15rem; }
+
+  /* Visual 6-step pipeline — always symmetrical (6×1 desktop, 3×2 tablet, 2×3 mobile) */
+  .m-pipeline { display: grid; gap: 0.65rem; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  @media (max-width: 1120px) { .m-pipeline { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 680px) { .m-pipeline { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 440px) { .m-pipeline { grid-template-columns: 1fr; } }
+  .m-step { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: 8px; padding: 0.8rem 0.9rem; display: grid; gap: 0.25rem; align-content: start; }
+  .m-step-num { font-size: 0.72rem; font-weight: 700; color: var(--color-accent); text-transform: uppercase; letter-spacing: 0.05em; }
+  .m-step strong { font-size: 0.9rem; }
+  .m-step span { font-size: 0.78rem; color: var(--color-fg-muted); line-height: 1.4; }
+
+  /* Eligibility checklist — balanced 3x2 grid on desktop, 2x3 on tablet */
+  .m-checks { display: grid; gap: 0.65rem; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .m-checks.m-checks-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  @media (max-width: 900px) { .m-checks { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 560px) { .m-checks, .m-checks.m-checks-2 { grid-template-columns: 1fr; } }
+  .m-check { display: flex; align-items: flex-start; gap: 0.55rem; background: var(--color-surface-2); border: 1px solid var(--color-border-line); border-radius: 7px; padding: 0.6rem 0.75rem; font-size: var(--cds-font-size-caption); }
+  .m-check-icon { width: 1.3rem; height: 1.3rem; border-radius: 999px; display: grid; place-items: center; font-weight: 700; font-size: 0.75rem; flex: 0 0 auto; }
+  .m-check-pass .m-check-icon { background: var(--color-ok-soft); color: var(--color-ok); }
+  .m-check-fail .m-check-icon { background: var(--color-bad-soft); color: var(--color-bad); }
+  .m-check-warn .m-check-icon { background: var(--color-warn-soft); color: var(--color-warn); }
+  .m-check div { display: grid; gap: 1px; }
+  .m-check small { color: var(--color-fg-muted); font-size: 0.75rem; }
+
+  /* Factor walkthrough cards */
+  .m-factor-grid { display: grid; gap: 0.85rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); }
+  .m-fcard { background: var(--color-surface-2); border: 1px solid var(--color-border-line); border-radius: 9px; padding: 0.95rem 1.05rem; display: grid; gap: 0.55rem; align-content: start; }
+  .m-fcard-head { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; }
+  .m-fcard-title { display: flex; align-items: center; gap: 0.45rem; font-weight: 600; font-size: 0.95rem; }
+  .m-fcard-score { font-family: var(--font-serif); font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+  .m-peerbar { position: relative; height: 0.65rem; border-radius: 999px; background: var(--color-bg); border: 1px solid var(--color-border-line); }
+  .m-peerbar-med { position: absolute; left: 50%; top: -3px; bottom: -3px; width: 2px; background: var(--color-fg-muted); opacity: 0.5; }
+  .m-peerbar-fill { height: 100%; border-radius: 999px; background: var(--color-accent); }
+  .m-peerbar-dot { position: absolute; top: 50%; width: 11px; height: 11px; border-radius: 999px; background: var(--color-accent); border: 2px solid var(--color-panel); transform: translate(-50%, -50%); }
+  .m-kv { display: grid; gap: 0.25rem; font-size: 0.79rem; }
+  .m-kv-row { display: flex; justify-content: space-between; gap: 0.75rem; }
+  .m-kv-row span:first-child { color: var(--color-fg-muted); }
+  .m-kv-row strong { font-variant-numeric: tabular-nums; text-align: right; }
+  .m-formula { font-family: var(--font-mono); font-size: 0.73rem; background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: 6px; padding: 0.45rem 0.6rem; color: var(--color-fg); overflow-x: auto; }
+  .m-fcard details { font-size: 0.78rem; color: var(--color-fg-muted); }
+  .m-fcard summary { cursor: pointer; font-weight: 600; color: var(--color-fg); }
+  .m-fcard details p { margin: 0.35rem 0 0; line-height: 1.5; }
+
+  /* Shrinkage toggle & sum table */
+  .m-toggle-group { display: inline-flex; background: var(--color-bg); border: 1px solid var(--color-border-line); border-radius: 8px; padding: 0.2rem; gap: 0.2rem; }
+  .m-toggle-group button { font: inherit; font-size: 0.78rem; border: 0; border-radius: 6px; padding: 0.35rem 0.7rem; background: transparent; color: var(--color-fg-muted); cursor: pointer; font-weight: 500; }
+  .m-toggle-group button[aria-pressed="true"] { background: var(--color-panel); color: var(--color-fg); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+
+  /* Ziidi cost calculator */
+  .m-calc-grid { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); align-items: start; }
+  @media (max-width: 860px) { .m-calc-grid { grid-template-columns: 1fr; } }
+  .m-form { display: grid; gap: 0.75rem; background: var(--color-surface-2); border: 1px solid var(--color-border-line); border-radius: 9px; padding: 1rem; }
+  .m-field { display: grid; gap: 0.25rem; font-size: var(--cds-font-size-caption); }
+  .m-field label { font-weight: 600; color: var(--color-fg); }
+  .m-field input, .m-field select { font: inherit; color: var(--color-fg); background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: 6px; padding: 0.45rem 0.6rem; }
+  .m-callout { padding: 0.75rem 0.95rem; border-radius: 8px; border: 1px solid var(--color-border-line); background: var(--color-accent-soft); font-size: var(--cds-font-size-caption); line-height: 1.5; }
+
+  /* Backtest & Sources grids */
+  .m-split-grid { display: grid; gap: var(--cds-gap-md); grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); }
+  .m-stat-compare { display: grid; gap: 0.85rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); }
+  .m-stat-box { background: var(--color-surface-2); border: 1px solid var(--color-border-line); border-radius: 9px; padding: 1rem; display: grid; gap: 0.35rem; }
+  .m-stat-box.m-highlight { border-color: var(--color-accent); background: var(--color-accent-soft); }
+  .m-stat-box h3 { margin: 0; font-size: 0.92rem; }
+  .m-stat-big { font-family: var(--font-serif); font-size: 1.65rem; font-variant-numeric: tabular-nums; }
   [data-dash-source-state=empty] { color: transparent; }
   [data-dash-source-state=refreshing] { opacity: .5; transition: opacity var(--cds-dur-slow); }
 </style>
 
 <div class="nse">
-  <header class="nse-head">
-    <h1>NSE Watchlist</h1>
-    <p class="nse-lead">Ranked on <b data-draw="asof" data-source="summary">—</b> prices: <b data-draw="count" data-source="summary" data-field="stocks" data-row="0">—</b> Nairobi Securities Exchange stocks scored on momentum, value, dividends, earnings, risk, news and online opinion. <b data-draw="top" data-source="summary" data-field="top" data-row="0">—</b> leads the list.</p>
-    <p class="nse-note">A research tool, not financial advice. Scores come from formulas over public prices, company figures and Kenyan news; AI explains each one and may move a stock up to five places when the news gives a reason. Online opinion counts least. <button type="button" class="nse-guide-toggle" aria-expanded="false" aria-controls="guide">New here? How to read this page</button></p>
+  <header class="nse-topbar">
+    <div class="nse-head">
+      <div class="nse-brand">
+        <h1>NSE Watchlist</h1>
+        <span class="nse-version-pill" data-draw="model-badge" data-source="backtest">Model v2 · Gemini Powered</span>
+      </div>
+      <p class="nse-lead">Ranked on <b data-draw="asof" data-source="summary">—</b> prices: <b data-draw="count" data-source="summary" data-field="stocks" data-row="0">—</b> Nairobi Securities Exchange stocks scored across 7 transparent factors. <b data-draw="top" data-source="summary" data-field="top" data-row="0">—</b> leads the list.</p>
+      <p class="nse-note">Research tool only — not financial advice. Formulas score public NSE prices, financials & Kenyan news; Gemini AI verifies quotes and explains each case. <button type="button" class="nse-guide-toggle" aria-expanded="false" aria-controls="guide">Quick guide</button></p>
+    </div>
+    <nav class="nse-nav" aria-label="Main views">
+      <button type="button" data-view="rankings" aria-current="page">Rankings</button>
+      <button type="button" data-view="method">How We Calculate</button>
+      <button type="button" data-view="backtest">Backtest (2008–2026)</button>
+      <button type="button" data-view="sources">Data &amp; Ziidi Guide</button>
+    </nav>
   </header>
 
-  <section class="nse-guide" id="guide" aria-label="How to read this page" hidden>
+  <section class="nse-guide" id="guide" aria-label="Quick guide" hidden>
     <div>
-      <h3>The score</h3>
-      <p>Each stock gets 0 to 100 from seven factors, each judged against the other ranked stocks: price momentum, value, dividends, earnings growth, how calm the price is, recent news and online talk. "How the score works" at the bottom lists the weights. Stocks that barely trade aren't ranked.</p>
+      <h3>1. Fair 0–100 score + Data Coverage</h3>
+      <p>Every stock is judged across 7 factors (Momentum 15, Value 20, Dividend 20, Quality 15, Risk 20, News 7, Online opinion 3). Missing factors pull toward neutral (50) instead of inflating the remaining factors — and we always display each stock's exact Data Coverage %.</p>
     </div>
     <div>
-      <h3>Strong, mixed, weak</h3>
-      <p>The answer to "does it make sense to buy?". Strong means a high score backed by several factors and no clearly bad recent news; weak means a low score, one factor doing all the work, or bad news. Most stocks are mixed.</p>
+      <h3>2. Strong, Mixed, Weak</h3>
+      <p>Python cross-checks every verdict against clear thresholds: Strong needs a high score (66+), at least 3 strong factors, >= 50% data coverage, and no bad recent direct news. Weak means a low score (&lt;50), single-factor reliance, or material negative news.</p>
     </div>
     <div>
-      <h3>Hold and Formula #</h3>
-      <p>Hold is how long the score's main reasons have tended to take to pay off. Formula # is the place from the numbers alone; AI can move a stock a few places only when news gives a concrete reason.</p>
+      <h3>3. Formula # vs. Final #</h3>
+      <p>Formula # is purely quantitative. Gemini Neon (High) reviews the evidence and may shift a stock by at most ±5 places (hard-capped in Python) only when concrete verified news warrants it — never on formula scores alone.</p>
     </div>
     <div>
-      <h3>Click a stock</h3>
-      <p>Overview explains the score with a price chart. Analysis has returns, the 52-week range, trend, volatility and how it compares with its sector. News lists articles to read. People talking shows posts from Reddit and X, with usernames hidden.</p>
-    </div>
-    <div>
-      <h3>Where it comes from</h3>
-      <p>NSE prices and company figures from public sources, news from Kenyan Wall Street, Capital FM, The Standard and Business Daily headlines, and posts from Reddit and X. Data can be delayed, incomplete or wrong.</p>
-    </div>
-    <div>
-      <h3>What it can't do</h3>
-      <p>Tested on past NSE prices, the method picked slightly better stocks more often than not, which is no promise about the future. It doesn't know your goals or finances. It isn't financial advice: check with a CMA-licensed adviser before you invest.</p>
+      <h3>4. See the exact math</h3>
+      <p>Click any stock, then hit <b>See exact math →</b> (or open <b>How We Calculate</b>) to inspect the raw closing prices, peer rank, sector benchmark, dividend payout buffer, and a live Ziidi Trader fee &amp; CBK T-bill break-even calculator.</p>
     </div>
   </section>
 
-  <section class="nse-tiles" aria-label="Summary">
-    <div class="nse-tile"><span>Stocks ranked</span><b data-draw="t-stocks" data-source="summary" data-field="stocks" data-row="0">—</b></div>
-    <div class="nse-tile"><span>Strong case to buy</span><b class="nse-ok" data-draw="t-strong" data-source="summary" data-field="strong" data-row="0">—</b></div>
-    <div class="nse-tile"><span>Mixed case</span><b class="nse-warn" data-draw="t-mixed" data-source="summary" data-field="mixed" data-row="0">—</b></div>
-    <div class="nse-tile"><span>Weak case</span><b class="nse-bad" data-draw="t-weak" data-source="summary" data-field="weak" data-row="0">—</b></div>
-  </section>
+  <!-- ==================== VIEW 1: RANKINGS ==================== -->
+  <div class="nse-view" id="view-rankings">
+    <section class="nse-tiles" aria-label="Summary">
+      <div class="nse-tile"><span>Stocks ranked</span><b data-draw="t-stocks" data-source="summary">—</b><small>Passed KES 100k/day liquidity gate</small></div>
+      <div class="nse-tile"><span>Strong case</span><b class="nse-ok" data-draw="t-strong" data-source="summary">—</b><small>Score 66+, 3+ strong factors, clean news</small></div>
+      <div class="nse-tile"><span>Mixed case</span><b class="nse-warn" data-draw="t-mixed" data-source="summary">—</b><small>Balanced signals or partial data</small></div>
+      <div class="nse-tile"><span>Weak case</span><b class="nse-bad" data-draw="t-weak" data-source="summary">—</b><small>Score &lt;50 or negative direct news</small></div>
+      <div class="nse-tile"><span>Ziidi Trader listed</span><b data-draw="t-ziidi" data-source="summary">—</b><small>Reported / confirmed in M-PESA Ziidi</small></div>
+    </section>
 
-  <section class="nse-main">
-    <div class="nse-card nse-rankcard" id="ranking">
-      <h2>Ranking</h2>
-      <p>Score out of 100 from seven factors. Formula # is the place from the scores alone. Click a stock to see why it got its score.</p>
-      <div class="nse-controls">
-        <input id="nse-q" type="search" placeholder="Search ticker or company" aria-label="Search ticker or company">
-        <select id="nse-sector" aria-label="Sector" data-draw="sector-select" data-source="ranking"></select>
-        <select id="nse-case" aria-label="Case">
-          <option value="">All cases</option>
-          <option value="strong">Strong case</option>
-          <option value="mixed">Mixed case</option>
-          <option value="weak">Weak case</option>
-        </select>
+    <section class="nse-main">
+      <div class="nse-card nse-rankcard" id="ranking">
+        <div class="nse-card-head">
+          <h2>Ranking</h2>
+          <button type="button" class="nse-linkbtn" id="btn-open-method-top">How we calculate these scores →</button>
+        </div>
+        <p>Click any stock to inspect its thesis, factor bars, 12-month price chart, and raw numbers. Missing factors shrink to neutral (50).</p>
+        <div class="nse-controls">
+          <input id="nse-q" type="search" placeholder="Search ticker or company" aria-label="Search ticker or company">
+          <select id="nse-sector" aria-label="Sector" data-draw="sector-select" data-source="ranking"></select>
+          <select id="nse-case" aria-label="Case">
+            <option value="">All cases</option>
+            <option value="strong">Strong case</option>
+            <option value="mixed">Mixed case</option>
+            <option value="weak">Weak case</option>
+          </select>
+          <select id="nse-ziidi" aria-label="Ziidi Trader filter">
+            <option value="">All venues</option>
+            <option value="ziidi">Ziidi Trader (reported / confirmed)</option>
+            <option value="ipo_confirmed">Ziidi IPO confirmed (KPC)</option>
+            <option value="unknown">Ziidi status unverified</option>
+          </select>
+        </div>
+        <div class="nse-scroll">
+          <table class="nse-table nse-rank" data-source="ranking" data-row-key="ticker">
+            <thead><tr>
+              <th class="nse-num" data-field="position"><button type="button" data-sort="position">#</button></th>
+              <th data-field="ticker"><button type="button" data-sort="ticker">Ticker</button></th>
+              <th class="nse-hide-narrow" data-field="name"><button type="button" data-sort="name">Company</button></th>
+              <th data-field="score"><button type="button" data-sort="score">Score</button></th>
+              <th class="nse-num nse-hide-med" data-field="coverage" title="Share of the 100 nominal factor weight with verified data"><button type="button" data-sort="coverage">Cov %</button></th>
+              <th data-field="case"><button type="button" data-sort="case">Case</button></th>
+              <th class="nse-hide-narrow" data-field="hold"><button type="button" data-sort="hold">Hold</button></th>
+              <th class="nse-num nse-hide-med" data-field="ret_6m" title="Smoothed 6-to-1-month momentum return (skips most recent month)"><button type="button" data-sort="ret_6m">Mom 6-1m</button></th>
+              <th class="nse-num nse-hide-med" data-field="pe"><button type="button" data-sort="pe">P/E</button></th>
+              <th class="nse-num nse-hide-med" data-field="div_yield" title="Sustainability-adjusted dividend yield"><button type="button" data-sort="div_yield">Div</button></th>
+              <th class="nse-num" data-field="price"><button type="button" data-sort="price">Price</button></th>
+              <th class="nse-num nse-hide-narrow" data-field="formula_position" title="Pure formula rank before Gemini news review"><button type="button" data-sort="formula_position">F#</button></th>
+            </tr></thead>
+            <tbody data-draw="rank-table"></tbody>
+          </table>
+        </div>
       </div>
-      <div class="nse-scroll">
-        <table class="nse-table nse-rank" data-source="ranking" data-row-key="ticker">
+
+      <article class="nse-card nse-detail" id="stock" aria-live="polite">
+        <div class="nse-card-head">
+          <h2 data-draw="d-title" data-source="ranking">—</h2>
+          <button type="button" class="nse-linkbtn" id="btn-see-math">See exact math →</button>
+        </div>
+        <p class="nse-sub" data-draw="d-meta" data-source="ranking">—</p>
+        <div class="nse-tabs" role="tablist" aria-label="Stock details">
+          <button type="button" role="tab" id="tab-overview" aria-controls="pane-overview" aria-selected="true">Overview</button>
+          <button type="button" role="tab" id="tab-analysis" aria-controls="pane-analysis" aria-selected="false">Analysis</button>
+          <button type="button" role="tab" id="tab-news" aria-controls="pane-news" aria-selected="false">News</button>
+          <button type="button" role="tab" id="tab-people" aria-controls="pane-people" aria-selected="false">People talking</button>
+        </div>
+
+        <section class="nse-pane" id="pane-overview" role="tabpanel" aria-labelledby="tab-overview">
+          <h3>Does it make sense to buy?</h3>
+          <p class="nse-explain" data-draw="d-explain" data-source="ranking">—</p>
+          <p class="nse-sub">Formula signals: <span data-draw="d-reasons" data-source="ranking">—</span></p>
+          <div class="nse-two">
+            <div>
+              <h3>Factor scores (0–100)</h3>
+              <p class="nse-sub">Vertical line marks neutral (50). Missing factors default to 50 rather than inflating other weights.</p>
+              <div class="nse-factors" data-draw="d-factors" data-source="ranking method"></div>
+            </div>
+            <div>
+              <h3>Price, last 12 months</h3>
+              <p class="nse-sub">Daily close in KES (hover to inspect).</p>
+              <div class="nse-chart" data-draw="d-price" data-source="prices"></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="nse-pane" id="pane-analysis" role="tabpanel" aria-labelledby="tab-analysis" hidden>
+          <p class="nse-sub">Computed strictly from stored prices, company financials, news counts and posts. Zero AI.</p>
+          <h3>Trailing price returns</h3>
+          <dl class="nse-metrics">
+            <div><dt>1 month</dt><dd data-draw="a-val" data-metric="ret_1m" data-format="ret" data-source="stats">—</dd></div>
+            <div><dt>3 months</dt><dd data-draw="a-val" data-metric="ret_3m" data-format="ret" data-source="stats">—</dd></div>
+            <div><dt>6 months (trailing)</dt><dd data-draw="a-val" data-metric="ret_6m" data-format="ret" data-source="stats">—</dd></div>
+            <div><dt>12 months</dt><dd data-draw="a-val" data-metric="ret_12m" data-format="ret" data-source="stats">—</dd></div>
+          </dl>
+          <h3>52-week range &amp; trend</h3>
+          <div class="nse-range" data-draw="a-range" data-source="stats ranking"></div>
+          <dl class="nse-metrics">
+            <div><dt>Below 52-week high</dt><dd data-draw="a-val" data-metric="from_high" data-format="ret" data-source="stats">—</dd></div>
+            <div><dt>50-day average</dt><dd data-draw="a-val" data-metric="ma50" data-format="money" data-source="stats">—</dd></div>
+            <div><dt>200-day average</dt><dd data-draw="a-val" data-metric="ma200" data-format="money" data-source="stats">—</dd></div>
+            <div><dt>Trend</dt><dd data-draw="a-trend" data-source="stats ranking">—</dd></div>
+          </dl>
+          <h3>Risk, liquidity &amp; execution capacity</h3>
+          <dl class="nse-metrics">
+            <div><dt>Volatility (annual)</dt><dd data-draw="a-val" data-metric="volatility_yr" data-format="pct" data-source="stats">—</dd></div>
+            <div><dt>Downside vol (annual)</dt><dd data-draw="a-val" data-metric="downside_vol_yr" data-format="pct" data-source="stats">—</dd></div>
+            <div><dt>Max drawdown (12m)</dt><dd data-draw="a-val" data-metric="max_drawdown_12m" data-format="ret" data-source="stats">—</dd></div>
+            <div><dt>Avg traded / day (60d)</dt><dd data-draw="a-val" data-metric="traded_value_60d" data-format="kes" data-source="stats">—</dd></div>
+            <div><dt>Sessions with trades</dt><dd data-draw="a-val" data-metric="traded_days_share" data-format="pct" data-source="stats">—</dd></div>
+            <div><dt>Days to exit KES 50k</dt><dd data-draw="a-val" data-metric="days_to_exit_50k" data-format="days" data-source="stats">—</dd></div>
+          </dl>
+          <h3>Earnings &amp; sector comparison</h3>
+          <dl class="nse-metrics">
+            <div><dt>Latest earnings growth</dt><dd data-draw="a-growth" data-source="ranking">—</dd></div>
+            <div><dt>Results period</dt><dd data-draw="a-val" data-metric="eps_period" data-format="text" data-source="ranking">—</dd></div>
+            <div><dt>Rank in sector</dt><dd data-draw="a-sector" data-source="stats ranking">—</dd></div>
+            <div><dt>P/E ratio</dt><dd data-draw="a-val" data-metric="pe" data-format="num" data-source="ranking">—</dd></div>
+            <div><dt>Sector median P/E</dt><dd data-draw="a-val" data-metric="sector_median_pe" data-format="num" data-source="stats">—</dd></div>
+            <div><dt>Sustainable div yield</dt><dd data-draw="a-val" data-metric="div_yield" data-format="pct1" data-source="ranking">—</dd></div>
+          </dl>
+          <h3>Attention, last 30 days</h3>
+          <dl class="nse-metrics">
+            <div><dt>Good news tags</dt><dd class="nse-ok" data-draw="a-val" data-metric="news_good" data-format="int" data-source="stats">—</dd></div>
+            <div><dt>Bad news tags</dt><dd class="nse-bad" data-draw="a-val" data-metric="news_bad" data-format="int" data-source="stats">—</dd></div>
+            <div><dt>Neutral tags</dt><dd data-draw="a-val" data-metric="news_neutral" data-format="int" data-source="stats">—</dd></div>
+            <div><dt>Articles naming it</dt><dd data-draw="a-val" data-metric="articles_30d" data-format="int" data-source="stats">—</dd></div>
+            <div><dt>Reddit posts</dt><dd data-draw="a-val" data-metric="posts_reddit" data-format="int" data-source="stats">—</dd></div>
+            <div><dt>X posts</dt><dd data-draw="a-val" data-metric="posts_x" data-format="int" data-source="stats">—</dd></div>
+          </dl>
+        </section>
+
+        <section class="nse-pane" id="pane-news" role="tabpanel" aria-labelledby="tab-news" hidden>
+          <h3>Verified news behind the score</h3>
+          <p class="nse-sub">Tagged by Gemini Hydrogen with verbatim source quotes checked in Python. Repeated coverage within 5 days is deduplicated.</p>
+          <ul class="nse-news" data-draw="d-news" data-source="news"></ul>
+          <h3>Other headlines naming it</h3>
+          <p class="nse-sub">Articles from the last 30 days that mention the company without a scored tag (Business Daily is headline-only by site policy).</p>
+          <ul class="nse-news" data-draw="d-articles" data-source="articles news"></ul>
+        </section>
+
+        <section class="nse-pane" id="pane-people" role="tabpanel" aria-labelledby="tab-people" hidden>
+          <h3>What people are saying</h3>
+          <p class="nse-sub" data-draw="d-opinion" data-source="ranking">—</p>
+          <p class="nse-sub">Anonymized posts from the last 30 days. Small sample counts shrink toward neutral (50); online opinion is capped at 3 of 100 points.</p>
+          <ul class="nse-posts" data-draw="d-posts" data-source="posts"></ul>
+        </section>
+      </article>
+    </section>
+
+    <section class="nse-lower">
+      <div class="nse-card" id="news">
+        <h2>Recent Kenyan news</h2>
+        <p>Verified tags from the last 30 days: +1 positive, 0 neutral, −1 negative for shareholders (strength 1–3).</p>
+        <div class="nse-scroll nse-small">
+          <table class="nse-table" data-source="news" data-row-key="id">
+            <thead><tr>
+              <th data-field="day">Date</th>
+              <th data-field="about">About</th>
+              <th class="nse-num" data-field="direction">Effect</th>
+              <th data-field="event">What happened</th>
+            </tr></thead>
+            <tbody data-draw="news-table"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="nse-card" id="not-ranked">
+        <h2>Watch list &amp; not ranked</h2>
+        <p>NSE counters excluded from scoring (thin liquidity, ETFs, REITs, preference shares, or suspensions) — including Ziidi ETFs like <b>WSAB</b>.</p>
+        <div class="nse-scroll nse-small">
+          <table class="nse-table" data-source="not_ranked" data-row-key="ticker">
+            <thead><tr>
+              <th data-field="ticker">Ticker</th>
+              <th data-field="status">Status</th>
+              <th data-field="ziidi_status">Ziidi</th>
+              <th data-field="reason">Reason</th>
+            </tr></thead>
+            <tbody data-draw="not-table"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ==================== VIEW 2: HOW WE CALCULATE ==================== -->
+  <div class="nse-view" id="view-method" hidden>
+    <section class="m-hero">
+      <div class="m-hero-top">
+        <div>
+          <h2>How We Calculate Every Stock Score</h2>
+          <p>Nothing here is a black box. Every score on this site comes from open, verifiable math over public Nairobi Securities Exchange data — with missing data handled transparently and strict Python guardrails around Gemini AI. Pick any stock below to trace its exact calculation step by step.</p>
+        </div>
+        <div class="m-picker">
+          <label for="m-stock-select">Trace stock:</label>
+          <select id="m-stock-select" data-draw="m-stock-select" data-source="calculations ranking"></select>
+        </div>
+      </div>
+
+      <div class="m-pipeline" aria-label="Six-step scoring pipeline">
+        <div class="m-step"><span class="m-step-num">Step 1 · Filter</span><strong>Liquidity Gate</strong><span>Must trade ≥ KES 100k/day across ≥ 50% of sessions (min 30 sessions) so you can actually enter and exit.</span></div>
+        <div class="m-step"><span class="m-step-num">Step 2 · Measure</span><strong>7 Raw Factors</strong><span>Smoothed 6–1m momentum, sector-relative value, sustainable yield, EPS/PAT growth, 12m calm risk, news &amp; opinion.</span></div>
+        <div class="m-step"><span class="m-step-num">Step 3 · Rank</span><strong>0–100 Percentiles</strong><span>Each quantitative factor is ranked against every other eligible NSE peer (best = 100, median = 50, worst = 0).</span></div>
+        <div class="m-step"><span class="m-step-num">Step 4 · Combine</span><strong>Neutral Shrinkage</strong><span>Missing factors take neutral (50) instead of inflating remaining weights. Data Coverage % is always shown.</span></div>
+        <div class="m-step"><span class="m-step-num">Step 5 · Verify</span><strong>Gemini Guardrails</strong><span>Gemini Hydrogen extracts verified quotes; Gemini Neon (High) writes the thesis and can shift at most ±5 ranks.</span></div>
+        <div class="m-step"><span class="m-step-num">Step 6 · Execute</span><strong>Costs &amp; Buffer</strong><span>Hold 6–12+ months with a rank buffer so Ziidi Trader fees (~3.0–3.7% round-trip) don't erase returns.</span></div>
+      </div>
+    </section>
+
+    <!-- Live KPI strip for the selected stock -->
+    <section class="nse-tiles" data-draw="m-summary-tiles" data-source="calculations ranking"></section>
+
+    <!-- Step 1: Eligibility checklist -->
+    <section class="nse-card">
+      <div class="nse-card-head">
+        <h2>1. Eligibility &amp; Liquidity Gate</h2>
+        <span class="nse-sub">Checked before any score is assigned</span>
+      </div>
+      <p>Many NSE counters trade only a few hundred shares a day. Before ranking, every stock must clear hard liquidity and history checks so thinly traded counters don't distort peer percentiles.</p>
+      <div class="m-checks" data-draw="m-eligibility" data-source="calculations"></div>
+    </section>
+
+    <!-- Step 2: Factor-by-factor interactive walkthrough -->
+    <section class="nse-card">
+      <div class="nse-card-head">
+        <h2>2. Factor-by-Factor Breakdown (Live Inputs &amp; Formulas)</h2>
+        <span class="nse-sub">Showing exact stored inputs for the selected stock</span>
+      </div>
+      <p>Quantitative factors (85 of 100 points) compare this stock against every other eligible NSE company. News (7) and Online Opinion (3) map directly onto 0–100 with 50 as neutral. Expand <b>Formula &amp; NSE rationale</b> on any card for full technical details.</p>
+      <div class="m-factor-grid" data-draw="m-factor-cards" data-source="calculations method"></div>
+    </section>
+
+    <!-- Step 3: Exact Weighted Sum & Missing-Data Shrinkage toggle -->
+    <section class="nse-card">
+      <div class="nse-card-head">
+        <div>
+          <h2>3. Exact Weighted Score Arithmetic</h2>
+          <p class="nse-sub">Every factor's weight × score sums exactly to the published score. Toggle below to see why neutral shrinkage prevents missing-data inflation.</p>
+        </div>
+        <div class="m-toggle-group" role="group" aria-label="Missing data calculation mode">
+          <button type="button" id="m-mode-shrunk" aria-pressed="true">Neutral Shrinkage (Active)</button>
+          <button type="button" id="m-mode-avail" aria-pressed="false">Compare: Available-Only (Old)</button>
+        </div>
+      </div>
+      <div class="m-callout" data-draw="m-shrink-note" data-source="calculations"></div>
+      <div class="nse-scroll" style="max-height:none">
+        <table class="nse-table">
           <thead><tr>
-            <th class="nse-num" data-field="position"><button type="button" data-sort="position">#</button></th>
-            <th data-field="ticker"><button type="button" data-sort="ticker">Ticker</button></th>
-            <th class="nse-hide-narrow" data-field="name"><button type="button" data-sort="name">Company</button></th>
-            <th data-field="score"><button type="button" data-sort="score">Score</button></th>
-            <th data-field="case"><button type="button" data-sort="case">Case</button></th>
-            <th data-field="hold"><button type="button" data-sort="hold">Hold</button></th>
-            <th class="nse-num nse-hide-narrow" data-field="ret_6m"><button type="button" data-sort="ret_6m">6-mo</button></th>
-            <th class="nse-num nse-hide-narrow" data-field="pe"><button type="button" data-sort="pe">P/E</button></th>
-            <th class="nse-num nse-hide-narrow" data-field="div_yield"><button type="button" data-sort="div_yield">Yield</button></th>
-            <th class="nse-num" data-field="price"><button type="button" data-sort="price">Price</button></th>
-            <th class="nse-num nse-hide-narrow" data-field="formula_position"><button type="button" data-sort="formula_position">Formula #</button></th>
+            <th>Factor</th>
+            <th>Status</th>
+            <th class="nse-num">Nominal Weight</th>
+            <th class="nse-num">Score Used</th>
+            <th class="nse-num">Effective Weight</th>
+            <th class="nse-num">Points Added</th>
           </tr></thead>
-          <tbody data-draw="rank-table"></tbody>
+          <tbody data-draw="m-sum-table" data-source="calculations method"></tbody>
         </table>
       </div>
-    </div>
+    </section>
 
-    <article class="nse-card nse-detail" id="stock" aria-live="polite">
-      <h2 data-draw="d-title" data-source="ranking">—</h2>
-      <p class="nse-sub" data-draw="d-meta" data-source="ranking">—</p>
-      <div class="nse-tabs" role="tablist" aria-label="Stock details">
-        <button type="button" role="tab" id="tab-overview" aria-controls="pane-overview" aria-selected="true">Overview</button>
-        <button type="button" role="tab" id="tab-analysis" aria-controls="pane-analysis" aria-selected="false">Analysis</button>
-        <button type="button" role="tab" id="tab-news" aria-controls="pane-news" aria-selected="false">News</button>
-        <button type="button" role="tab" id="tab-people" aria-controls="pane-people" aria-selected="false">People talking</button>
+    <!-- Step 4: AI Transparency & Guardrails -->
+    <section class="nse-card">
+      <div class="nse-card-head">
+        <h2>4. What Gemini AI Does — and What It Is Forbidden to Do</h2>
+        <span class="nse-chip nse-chip-accent" data-draw="m-ai-models" data-source="backtest">Gemini Hydrogen + Gemini Neon (High)</span>
       </div>
+      <div class="m-split-grid">
+        <div class="m-fcard">
+          <strong>Strict Separation: Formulas Score, AI Reads</strong>
+          <p class="nse-sub">Formulas compute every quantitative score deterministically in Python. Gemini never invents a price, EPS figure, or factor score. Every extraction and review passes hard Python verification before touching the database:</p>
+          <div class="m-checks m-checks-2" data-draw="m-ai-checks" data-source="calculations"></div>
+        </div>
+        <div class="m-fcard" data-draw="m-ai-trace" data-source="calculations ranking"></div>
+      </div>
+    </section>
 
-      <section class="nse-pane" id="pane-overview" role="tabpanel" aria-labelledby="tab-overview">
-        <h3>Does it make sense to buy?</h3>
-        <p class="nse-explain" data-draw="d-explain" data-source="ranking">—</p>
-        <p class="nse-sub">From the formula: <span data-draw="d-reasons" data-source="ranking">—</span></p>
-        <div class="nse-two">
-          <div>
-            <h3>Factor scores</h3>
-            <p class="nse-sub">0 to 100 against the other ranked stocks; the weight is each factor's share of the score.</p>
-            <div class="nse-factors" data-draw="d-factors" data-source="ranking method"></div>
+    <!-- Step 5: Interactive Ziidi Trader Cost & CBK T-Bill Break-Even Calculator -->
+    <section class="nse-card">
+      <div class="nse-card-head">
+        <h2>5. Ziidi Trader Fee &amp; Kenyan T-Bill Break-Even Calculator</h2>
+        <span class="nse-chip nse-chip-ziidi">M-PESA Ziidi Trader · CBK 14 Dec 2026 T-Bills</span>
+      </div>
+      <p>Transaction costs on the NSE are far higher than US zero-commission brokers. Use this calculator with the selected stock's live share price to see your true break-even price after buy &amp; sell charges — and compare against risk-free Kenyan Treasury Bills (~8.75%–9.04% effective annual).</p>
+      <div class="m-calc-grid">
+        <div class="m-form">
+          <div class="m-field">
+            <label for="z-amount">Investment amount (KES)</label>
+            <input id="z-amount" type="number" min="100" max="500000" step="500" value="10000">
           </div>
-          <div>
-            <h3>Price, last 12 months</h3>
-            <p class="nse-sub">Daily close in shillings.</p>
-            <div class="nse-chart" data-draw="d-price" data-source="prices"></div>
+          <div class="m-field">
+            <label for="z-tariff">Fee schedule (per side)</label>
+            <select id="z-tariff">
+              <option value="central">Ziidi Trader central estimate (1.48% + KES 2/10k stamp)</option>
+              <option value="conservative">Ziidi conservative estimate (1.84% + KES 2/10k stamp)</option>
+              <option value="broker">Standard retail broker stress (2.10% + KES 2/10k stamp)</option>
+            </select>
+          </div>
+          <div class="m-field">
+            <label for="z-gain">Expected share price gain over 12 months (%)</label>
+            <input id="z-gain" type="number" min="-50" max="200" step="1" value="15">
+          </div>
+          <div class="m-field">
+            <label for="z-spread">Estimated bid–ask spread round-trip (%)</label>
+            <input id="z-spread" type="number" min="0" max="5" step="0.1" value="0.5">
           </div>
         </div>
-      </section>
+        <div class="nse-pane" data-draw="m-ziidi-calc" data-source="calculations backtest"></div>
+      </div>
+    </section>
+  </div>
 
-      <section class="nse-pane" id="pane-analysis" role="tabpanel" aria-labelledby="tab-analysis" hidden>
-        <p class="nse-sub">Worked out from stored prices, the ranking, news and posts. No AI.</p>
-        <h3>Price performance</h3>
-        <dl class="nse-metrics">
-          <div><dt>1 month</dt><dd data-draw="a-val" data-metric="ret_1m" data-format="ret" data-source="stats">—</dd></div>
-          <div><dt>3 months</dt><dd data-draw="a-val" data-metric="ret_3m" data-format="ret" data-source="stats">—</dd></div>
-          <div><dt>6 months</dt><dd data-draw="a-val" data-metric="ret_6m" data-format="ret" data-source="stats">—</dd></div>
-          <div><dt>12 months</dt><dd data-draw="a-val" data-metric="ret_12m" data-format="ret" data-source="stats">—</dd></div>
-        </dl>
-        <h3>52-week range</h3>
-        <div class="nse-range" data-draw="a-range" data-source="stats ranking"></div>
-        <dl class="nse-metrics">
-          <div><dt>Below 52-week high</dt><dd data-draw="a-val" data-metric="from_high" data-format="ret" data-source="stats">—</dd></div>
-          <div><dt>50-day average</dt><dd data-draw="a-val" data-metric="ma50" data-format="money" data-source="stats">—</dd></div>
-          <div><dt>200-day average</dt><dd data-draw="a-val" data-metric="ma200" data-format="money" data-source="stats">—</dd></div>
-          <div><dt>Trend</dt><dd data-draw="a-trend" data-source="stats ranking">—</dd></div>
-        </dl>
-        <h3>Risk and trading</h3>
-        <dl class="nse-metrics">
-          <div><dt>Volatility, yearly</dt><dd data-draw="a-val" data-metric="volatility_yr" data-format="pct" data-source="stats">—</dd></div>
-          <div><dt>Worst drop, 12 months</dt><dd data-draw="a-val" data-metric="max_drawdown_12m" data-format="ret" data-source="stats">—</dd></div>
-          <div><dt>Traded a day, 60-day average</dt><dd data-draw="a-val" data-metric="traded_value_60d" data-format="kes" data-source="stats">—</dd></div>
-          <div><dt>Days with trades</dt><dd data-draw="a-val" data-metric="traded_days_share" data-format="pct" data-source="stats">—</dd></div>
-        </dl>
-        <h3>Earnings</h3>
-        <dl class="nse-metrics">
-          <div><dt>EPS growth, latest results</dt><dd data-draw="a-val" data-metric="eps_growth" data-format="ret" data-source="ranking">—</dd></div>
-          <div><dt>Results period</dt><dd data-draw="a-val" data-metric="eps_period" data-format="text" data-source="ranking">—</dd></div>
-        </dl>
-        <h3>Against its sector</h3>
-        <dl class="nse-metrics">
-          <div><dt>Rank in sector</dt><dd data-draw="a-sector" data-source="stats ranking">—</dd></div>
-          <div><dt>P/E</dt><dd data-draw="a-val" data-metric="pe" data-format="num" data-source="ranking">—</dd></div>
-          <div><dt>Sector median P/E</dt><dd data-draw="a-val" data-metric="sector_median_pe" data-format="num" data-source="stats">—</dd></div>
-          <div><dt>Dividend yield (covered)</dt><dd data-draw="a-val" data-metric="div_yield" data-format="pct1" data-source="ranking">—</dd></div>
-          <div><dt>Sector median yield</dt><dd data-draw="a-val" data-metric="sector_median_yield" data-format="pct1" data-source="stats">—</dd></div>
-        </dl>
-        <h3>Attention, last 30 days</h3>
-        <dl class="nse-metrics">
-          <div><dt>Good news</dt><dd class="nse-ok" data-draw="a-val" data-metric="news_good" data-format="int" data-source="stats">—</dd></div>
-          <div><dt>Bad news</dt><dd class="nse-bad" data-draw="a-val" data-metric="news_bad" data-format="int" data-source="stats">—</dd></div>
-          <div><dt>Neutral news</dt><dd data-draw="a-val" data-metric="news_neutral" data-format="int" data-source="stats">—</dd></div>
-          <div><dt>Articles naming it</dt><dd data-draw="a-val" data-metric="articles_30d" data-format="int" data-source="stats">—</dd></div>
-          <div><dt>Reddit posts</dt><dd data-draw="a-val" data-metric="posts_reddit" data-format="int" data-source="stats">—</dd></div>
-          <div><dt>X posts</dt><dd data-draw="a-val" data-metric="posts_x" data-format="int" data-source="stats">—</dd></div>
-        </dl>
-      </section>
+  <!-- ==================== VIEW 3: BACKTEST ==================== -->
+  <div class="nse-view" id="view-backtest" hidden>
+    <section class="m-hero">
+      <h2>Historical Backtest Evidence (2008–2026)</h2>
+      <p>Before trusting any factor, we test it on 18+ years of Nairobi Securities Exchange daily closes (Mendeley Data, CC BY 4.0). Only the <b>price-based factors (Momentum 15 + Risk 20 = 35 of 100 points)</b> have full multi-decade history — historical EPS, dividends, and Kenyan news cannot be backtested back to 2008.</p>
+      <div class="m-callout" data-draw="bt-meta" data-source="backtest">Loading backtest metadata…</div>
+    </section>
 
-      <section class="nse-pane" id="pane-news" role="tabpanel" aria-labelledby="tab-news" hidden>
-        <h3>News behind the score</h3>
-        <p class="nse-sub">Articles to read, marked good or bad for shareholders.</p>
-        <ul class="nse-news" data-draw="d-news" data-source="news"></ul>
-        <h3>Other articles naming it</h3>
-        <p class="nse-sub">Headlines from the last 30 days that mention the company but weren't scored (Business Daily is headline-only by its rules).</p>
-        <ul class="nse-news" data-draw="d-articles" data-source="articles news"></ul>
-      </section>
-
-      <section class="nse-pane" id="pane-people" role="tabpanel" aria-labelledby="tab-people" hidden>
-        <h3>What people are saying</h3>
-        <p class="nse-sub" data-draw="d-opinion" data-source="ranking">—</p>
-        <p class="nse-sub">Posts from the last 30 days that name the company. Usernames are hidden. Online opinion is the lowest-weight factor (3 of 100).</p>
-        <ul class="nse-posts" data-draw="d-posts" data-source="posts"></ul>
-      </section>
-    </article>
-  </section>
-
-  <section class="nse-lower">
-    <div class="nse-card" id="news">
-      <h2>Recent news</h2>
-      <p>Kenyan news from the last 30 days: good (+1) or bad (-1) for shareholders, strength 1 to 3.</p>
-      <div class="nse-scroll nse-small">
-        <table class="nse-table" data-source="news" data-row-key="id">
+    <section class="nse-card">
+      <h2>1. Leak-Free Monthly Cohort Returns (All Eligible NSE Stocks)</h2>
+      <p>Every month, stocks are ranked strictly using prices up to formation day, top-fifth membership is <b>frozen before looking forward</b>, non-exchange weekend rows (such as corrupted Saturday 9 May 2015) are quarantined, and execution enters on the <b>next positive-volume session</b>. Returns are price-only (dividends excluded).</p>
+      <div class="nse-scroll" style="max-height:none">
+        <table class="nse-table">
           <thead><tr>
-            <th data-field="day">Date</th>
-            <th data-field="about">About</th>
-            <th class="nse-num" data-field="direction">Effect</th>
-            <th data-field="event">What happened</th>
+            <th>Hold Horizon</th>
+            <th class="nse-num">Months</th>
+            <th class="nse-num">Top 1/5</th>
+            <th class="nse-num">NSE Avg</th>
+            <th class="nse-num">Bottom 1/5</th>
+            <th class="nse-num">Edge (Top−Avg)</th>
+            <th class="nse-num">Beat Avg</th>
+            <th class="nse-num">Rank IC</th>
+            <th class="nse-num">NW t-stat</th>
+            <th class="nse-num">Top after Ziidi (~3.0%)</th>
           </tr></thead>
-          <tbody data-draw="news-table"></tbody>
+          <tbody data-draw="bt-summary-table" data-source="backtest"></tbody>
         </table>
       </div>
-    </div>
+    </section>
 
-    <div class="nse-card" id="not-ranked">
-      <h2>Not ranked</h2>
-      <p>Stocks on the watchlist that aren't scored, and why.</p>
-      <div class="nse-scroll nse-small">
-        <table class="nse-table" data-source="not_ranked" data-row-key="ticker">
+    <section class="nse-card">
+      <h2>2. Out-of-Sample Split: 2008–2016 vs. 2017–2026</h2>
+      <p>To check that performance isn't lucky overfitting to one decade, we evaluate strictly separated eras (with 2008–2016 returns required to mature by Dec 2016 so zero 2017 prices leak into the training split).</p>
+      <div class="m-split-grid" data-draw="bt-splits" data-source="backtest"></div>
+    </section>
+
+    <section class="nse-card">
+      <h2>3. Why Patience &amp; a Rank Buffer Matter on Ziidi Trader</h2>
+      <p>Because Kenyan retail round-trip costs are ~3.0%–3.7% (vs. 0% in the US), churning your top 5 every month destroys performance. Holding your top 5 and only replacing a stock when it drops out of the <b>top 45%</b> slashes annual turnover by ~75% and lifts net CAGR dramatically:</p>
+      <div class="m-stat-compare" data-draw="bt-hysteresis" data-source="backtest"></div>
+    </section>
+  </div>
+
+  <!-- ==================== VIEW 4: DATA & ZIIDI GUIDE ==================== -->
+  <div class="nse-view" id="view-sources" hidden>
+    <section class="m-hero">
+      <h2>Data Sources, AI Models &amp; Ziidi Trader Guide</h2>
+      <p>Full attribution of where every number comes from, how Gemini models are routed, and practical execution realities for retail investors trading the Nairobi Securities Exchange through Safaricom's M-PESA Ziidi Trader.</p>
+    </section>
+
+    <section class="nse-card">
+      <h2>Market Data &amp; News Pipeline</h2>
+      <div class="nse-scroll" style="max-height:none">
+        <table class="nse-table">
           <thead><tr>
-            <th data-field="ticker">Ticker</th>
-            <th data-field="status">Status</th>
-            <th data-field="reason">Reason</th>
+            <th>Layer</th>
+            <th>Source</th>
+            <th>What it provides</th>
+            <th>Rules &amp; safeguards</th>
           </tr></thead>
-          <tbody data-draw="not-table"></tbody>
+          <tbody>
+            <tr><td><b>Historical prices (2007–2026 H1)</b></td><td>Mendeley Data (Wanjawa, CC BY 4.0)</td><td>Daily NSE closes &amp; volumes across 100+ historical &amp; delisted counters (incl. 2026 H1 dataset <code>hvmhnp7f9r</code>)</td><td>Non-exchange weekend dates (e.g. Saturday 9 May 2015) quarantined on parse; survivor-bias free.</td></tr>
+            <tr><td><b>2026+ daily prices</b></td><td>EODHD API &amp; afx.kwayisi.org</td><td>End-of-day closes, volumes, EPS, DPS and shares outstanding</td><td>EODHD 10×/100× cent slips repaired automatically; afx fetched politely with 60s crawl delay.</td></tr>
+            <tr><td><b>Kenyan financial news</b></td><td>Kenyan Wall Street, Capital FM, The Standard, Business Daily</td><td>Earnings results, dividends, CBK rates, M&amp;A and regulatory alerts</td><td>Business Daily is headline-and-link only (full text never sent to AI). Syndicated repeats deduplicated over 5 days.</td></tr>
+            <tr><td><b>Earnings quality facts</b></td><td>Verified results stories (Gemini Hydrogen)</td><td>Comparable YoY EPS growth, with verified Net Profit (PAT) fallback when articles omit per-share EPS</td><td>Exact quote, numeric precision, negative sign (loss cue), and same-period matching (H1 vs H1, FY vs FY) verified in Python.</td></tr>
+            <tr><td><b>Macro benchmark</b></td><td>Central Bank of Kenya (CBK)</td><td>91-day (8.75%), 182-day (8.81%), and 364-day (8.99%) T-Bill auction rates (14 Dec 2026)</td><td>Used as risk-free opportunity-cost comparison in the Ziidi calculator and research evaluation.</td></tr>
+            <tr><td><b>Online opinion (3%)</b></td><td>r/nsekenya, r/Kenya, r/nairobi &amp; X</td><td>Anonymized investment posts only (usernames &amp; links stripped)</td><td>Small-sample shrinkage + 50% hype discount; capped at 3% weight and ±1 rank shift max.</td></tr>
+          </tbody>
         </table>
       </div>
-    </div>
+    </section>
 
-    <div class="nse-card" id="method">
-      <h2>How the score works</h2>
-      <p>Each factor scores 0 to 100 against the other ranked stocks; the score is their weighted average. A factor with no data is left out, not counted as zero. Stocks that trade less than KES 100,000 a day aren't ranked.</p>
-      <div class="nse-scroll nse-small">
-        <table class="nse-table" data-source="method" data-row-key="key">
-          <thead><tr>
-            <th data-field="factor">Factor</th>
-            <th class="nse-num" data-field="weight">Weight</th>
-            <th data-field="measures">What it measures</th>
-            <th data-field="hold">Hold it points to</th>
-          </tr></thead>
-          <tbody data-draw="method-table"></tbody>
-        </table>
+    <section class="m-split-grid">
+      <div class="nse-card">
+        <h2>Ziidi Trader (M-PESA / Kestrel Capital)</h2>
+        <p>Launched 10 February 2026 inside the Safaricom M-PESA / My OneApp in partnership with the NSE and Kestrel Capital (EA) Limited:</p>
+        <div class="m-kv">
+          <div class="m-kv-row"><span>Minimum order</span><strong>1 share (no separate CDSC paperwork)</strong></div>
+          <div class="m-kv-row"><span>Transaction / daily limits</span><strong>KES 250,000 / tx · KES 500,000 / day</strong></div>
+          <div class="m-kv-row"><span>Trading hours</span><strong>Mon–Fri, 9:30 AM – 3:00 PM EAT</strong></div>
+          <div class="m-kv-row"><span>Dividends</span><strong>Paid straight to M-PESA</strong></div>
+          <div class="m-kv-row"><span>Reported central fee (per side)</span><strong>1.48% + KES 2 per KES 10,000 stamp</strong></div>
+          <div class="m-kv-row"><span>Conservative fee check</span><strong>~1.84% per side (~3.7% round-trip)</strong></div>
+          <div class="m-kv-row"><span>ETFs supported</span><strong>Includes WSAB (WSA Banking Index ETF, confirmed Dec 2026)</strong></div>
+        </div>
+        <p class="nse-sub">Badges on this site distinguish <b>Ziidi confirmed</b> (issuer/official confirmation, e.g. WSAB), <b>Ziidi reported</b> (57-counter published catalogue), <b>IPO confirmed</b> (KPC), and <b>Unverified</b> — always confirm live availability inside M-PESA before placing an order.</p>
       </div>
-    </div>
-  </section>
 
-  <p class="nse-foot">Not financial advice. This page ranks stocks from public data and AI summaries for research; it can be out of date or wrong, and past results don't predict future ones. Make your own decisions, ideally with a CMA-licensed adviser.</p>
+      <div class="nse-card">
+        <h2>Gemini AI Routing &amp; Honest Limits</h2>
+        <div class="m-kv" data-draw="s-ai-stack" data-source="backtest"></div>
+        <h3>What this model cannot predict</h3>
+        <p class="nse-sub">• Sudden corporate governance scandals, accounting restatements, or regulatory suspensions.<br>
+        • Overnight KES/USD shocks, unexpected Finance Bill excise hikes, or sovereign debt events.<br>
+        • Exact market-impact slippage on large orders in illiquid counters (check <b>Days to exit KES 50k</b> on the Analysis tab).<br>
+        • Past price-factor outperformance (2008–2026) is not a guarantee of future returns. Always verify figures against official NSE filings and consult a CMA-licensed adviser.</p>
+      </div>
+    </section>
+  </div>
+
+  <p class="nse-foot">Not financial advice. NSE Watchlist is an open-methodology research tool combining public NSE prices, verified financial disclosures, and Gemini AI summaries. Data can be delayed or incomplete, and historical backtests cover price/risk factors only. Always verify with official issuer filings and a CMA-licensed investment adviser.</p>
 </div>
 
 <script>
-  // Each source is a read-only SQL query on the nse-ranker Supabase project. Supabase's execute_sql
-  // answers with text holding the rows as JSON; these loaders take the rows out of it.
-  ['ranking', 'prices', 'news', 'articles', 'posts', 'stats', 'not_ranked', 'method'].forEach((id) => {
+  // Supabase loader compatibility (used only if embedded in a Supabase Dash host; local.js overrides it on Netlify/localhost).
+  ['ranking', 'calculations', 'backtest', 'prices', 'news', 'articles', 'posts', 'stats', 'not_ranked', 'method'].forEach((id) => {
     dash.loader(id, {
-      description: "Supabase's answer as rows: the JSON list inside the result text",
+      description: "Supabase's answer as rows",
       fn: ({ answer }) => {
-        if (answer && answer.error) {
-          throw new Error(typeof answer.error === 'string' ? answer.error : (answer.error.message || 'Supabase query failed'));
-        }
+        if (answer && answer.error) throw new Error(typeof answer.error === 'string' ? answer.error : (answer.error.message || 'Query failed'));
         const text = typeof answer === 'string' ? answer : (answer && answer.result) || '';
-        // The marker also appears inside the warning sentence, so take the one that starts its own line.
         const match = text.match(/\n<untrusted-data-([\w-]+)>\n([\s\S]*?)\n<\/untrusted-data-\1>/);
-        if (!match) throw new Error(text.slice(0, 200) || 'Supabase returned no rows');
+        if (!match) throw new Error(text.slice(0, 200) || 'No rows');
         return JSON.parse(match[2]);
       },
     });
@@ -336,30 +700,67 @@
 </script>
 
 <script>
-  // Shared state and helpers for every drawing on this page.
   window.nse = {
+    view: 'rankings',
     picked: null,
+    methodMode: 'shrunk', // 'shrunk' | 'avail'
     sort: { key: 'position', dir: 1 },
     pct: d3.format('+.0%'),
     pct1: d3.format('.1%'),
+    pct2: d3.format('.2%'),
     num1: d3.format('.1f'),
+    num2: d3.format('.2f'),
     money: d3.format(',.2f'),
-    day: (s) => d3.utcFormat('%-d %b %Y')(new Date(s + 'T00:00:00Z')),
+    day: (s) => s ? d3.utcFormat('%-d %b %Y')(new Date(String(s).slice(0, 10) + 'T00:00:00Z')) : '—',
     caseClass: { strong: 'nse-ok', mixed: 'nse-warn', weak: 'nse-bad' },
     caseLabel: { strong: 'Strong', mixed: 'Mixed', weak: 'Weak' },
-    rows() { const r = dash.data('ranking'); return r.status === 'ok' ? r.data : []; },
-    current() { const rows = nse.rows(); return rows.find((r) => r.ticker === nse.picked) || rows[0]; },
-    pick(ticker) {
-      nse.picked = ticker;
-      ['rank-table', 'd-title', 'd-meta', 'd-explain', 'd-reasons', 'd-factors', 'd-price', 'd-news', 'd-articles',
-        'd-opinion', 'd-posts', 'a-val', 'a-range', 'a-trend', 'a-sector'].forEach((n) => dash.draw(n));
+    ziidiLabels: {
+      confirmed: ['Ziidi confirmed', 'nse-chip-ziidi'],
+      reported: ['Ziidi listed', 'nse-chip-ziidi'],
+      ipo_confirmed: ['Ziidi IPO', 'nse-chip-accent'],
+      suspended: ['Suspended', 'nse-bad'],
+      unknown: ['Verify in app', 'nse-chip-soft'],
     },
-    cell(tr, text, cls) { const td = document.createElement('td'); td.textContent = text; if (cls) td.className = cls; tr.appendChild(td); return td; },
+    rows() { const r = dash.data('ranking'); return r.status === 'ok' && Array.isArray(r.data) ? r.data : []; },
+    calcs() { const c = dash.data('calculations'); return c.status === 'ok' && Array.isArray(c.data) ? c.data : []; },
+    bt() { const b = dash.data('backtest'); return b.status === 'ok' && b.data && !Array.isArray(b.data) ? b.data : null; },
+    current() { const rows = nse.rows(); return rows.find((r) => r.ticker === nse.picked) || rows[0]; },
+    currentCalc() {
+      const all = nse.calcs();
+      if (!all.length) return null;
+      return all.find((c) => c.ticker === nse.picked) || all.find((c) => c.ranked) || all[0];
+    },
     stat() {
       const r = nse.current();
       const s = dash.data('stats');
       return r && s.status === 'ok' ? s.data.find((x) => x.ticker === r.ticker) : null;
     },
+    pick(ticker, { jumpToMethod = false } = {}) {
+      nse.picked = ticker;
+      if (jumpToMethod) nse.setView('method');
+      ['rank-table', 'd-title', 'd-meta', 'd-explain', 'd-reasons', 'd-factors', 'd-price', 'd-news', 'd-articles',
+        'd-opinion', 'd-posts', 'a-val', 'a-growth', 'a-range', 'a-trend', 'a-sector',
+        'm-stock-select', 'm-summary-tiles', 'm-eligibility', 'm-factor-cards', 'm-shrink-note',
+        'm-sum-table', 'm-ai-checks', 'm-ai-trace', 'm-ziidi-calc'].forEach((n) => dash.draw(n));
+    },
+    setView(view, updateHash = true) {
+      const valid = ['rankings', 'method', 'backtest', 'sources'];
+      nse.view = valid.includes(view) ? view : 'rankings';
+      valid.forEach((v) => {
+        const el = document.getElementById(`view-${v}`);
+        if (el) el.hidden = (v !== nse.view);
+      });
+      document.querySelectorAll('.nse-nav button[data-view]').forEach((btn) => {
+        if (btn.dataset.view === nse.view) btn.setAttribute('aria-current', 'page');
+        else btn.removeAttribute('aria-current');
+      });
+      if (updateHash) {
+        const suffix = (nse.view === 'method' && nse.picked) ? `?ticker=${encodeURIComponent(nse.picked)}` : '';
+        history.replaceState(null, '', `#${nse.view}${suffix}`);
+      }
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    },
+    cell(tr, text, cls) { const td = document.createElement('td'); td.textContent = text; if (cls) td.className = cls; tr.appendChild(td); return td; },
     formats: {
       ret: (v) => d3.format('+.1%')(v),
       pct: (v) => d3.format('.0%')(v),
@@ -368,11 +769,35 @@
       int: (v) => String(Math.round(v)),
       money: (v) => d3.format(',.2f')(v),
       kes: (v) => `KES ${Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(v)}`,
+      days: (v) => v < 0.1 ? '< 0.1d' : `${d3.format('.1f')(v)}d`,
       text: (v) => String(v),
     },
   };
 
-  // "New here?" opens and closes the guide.
+  // Top nav routing + hash parsing (#method?ticker=KCB)
+  document.querySelectorAll('.nse-nav button[data-view]').forEach((btn) => {
+    btn.addEventListener('click', () => nse.setView(btn.dataset.view));
+  });
+  document.getElementById('btn-open-method-top')?.addEventListener('click', () => nse.setView('method'));
+  document.getElementById('btn-see-math')?.addEventListener('click', () => {
+    const r = nse.current();
+    nse.pick(r ? r.ticker : null, { jumpToMethod: true });
+  });
+
+  function applyHash() {
+    const raw = (location.hash || '').replace(/^#/, '');
+    if (!raw) return;
+    const [path, qs] = raw.split('?');
+    if (qs) {
+      const t = new URLSearchParams(qs).get('ticker');
+      if (t) nse.picked = t.toUpperCase();
+    }
+    if (['rankings', 'method', 'backtest', 'sources'].includes(path)) nse.setView(path, false);
+  }
+  window.addEventListener('hashchange', applyHash);
+  applyHash();
+
+  // Quick guide toggle
   document.querySelectorAll('.nse-guide-toggle').forEach((button) => {
     button.addEventListener('click', () => {
       const open = button.getAttribute('aria-expanded') !== 'true';
@@ -381,7 +806,7 @@
     });
   });
 
-  // Tabs in the stock panel: show one pane, hide the others.
+  // Detail tabs
   document.querySelectorAll('.nse-tabs [role="tab"]').forEach((tab) => {
     tab.addEventListener('click', () => {
       document.querySelectorAll('.nse-tabs [role="tab"]').forEach((t) => {
@@ -392,15 +817,32 @@
     });
   });
 
+  // Shrinkage toggle on How We Calculate
+  ['shrunk', 'avail'].forEach((mode) => {
+    document.getElementById(`m-mode-${mode}`)?.addEventListener('click', () => {
+      nse.methodMode = mode;
+      document.getElementById('m-mode-shrunk')?.setAttribute('aria-pressed', mode === 'shrunk' ? 'true' : 'false');
+      document.getElementById('m-mode-avail')?.setAttribute('aria-pressed', mode === 'avail' ? 'true' : 'false');
+      dash.draw('m-shrink-note');
+      dash.draw('m-sum-table');
+    });
+  });
+
+  // Ziidi calculator inputs
+  ['z-amount', 'z-tariff', 'z-gain', 'z-spread'].forEach((id) => {
+    document.getElementById(id)?.addEventListener('input', () => dash.draw('m-ziidi-calc'));
+  });
+
   dash.calc('summary', {
     inputs: ['ranking'],
     title: 'Ranking summary',
-    description: 'How many stocks are ranked, how many have each case, the newest price date and the top stock.',
+    description: 'Counts and newest price date',
     fn: (ranking) => [{
       stocks: ranking.length,
       strong: ranking.filter((r) => r.case === 'strong').length,
       mixed: ranking.filter((r) => r.case === 'mixed').length,
       weak: ranking.filter((r) => r.case === 'weak').length,
+      ziidi: ranking.filter((r) => r.ziidi_status === 'reported' || r.ziidi_status === 'confirmed').length,
       prices_to: ranking.reduce((m, r) => (r.price_date > m ? r.price_date : m), ''),
       top: ranking.length ? ranking[0].ticker : null,
     }],
@@ -417,10 +859,16 @@
   dash.draw('t-strong', summaryDraw('strong', String));
   dash.draw('t-mixed', summaryDraw('mixed', String));
   dash.draw('t-weak', summaryDraw('weak', String));
+  dash.draw('t-ziidi', summaryDraw('ziidi', String));
+
+  dash.draw('model-badge', (el) => {
+    const bt = nse.bt();
+    if (bt && bt.model_version) el.textContent = `${bt.model_version} · Gemini Powered`;
+  });
 </script>
 
 <script>
-  // Ranking table: search, sector and case filters, sortable columns, click to pick a stock.
+  // ==================== RANKINGS TABLE & DETAIL PANEL ====================
   dash.draw('sector-select', (sel) => {
     const sectors = [...new Set(nse.rows().map((r) => r.sector))].sort();
     const keep = sel.value;
@@ -428,13 +876,13 @@
     sel.value = sectors.includes(keep) ? keep : '';
   });
 
-  document.querySelectorAll('#nse-q, #nse-sector, #nse-case').forEach((el) => {
+  document.querySelectorAll('#nse-q, #nse-sector, #nse-case, #nse-ziidi').forEach((el) => {
     el.addEventListener('input', () => dash.draw('rank-table'));
   });
   document.querySelectorAll('.nse-rank th button[data-sort]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const key = btn.dataset.sort;
-      nse.sort = { key, dir: nse.sort.key === key ? -nse.sort.dir : (['score', 'ret_6m', 'div_yield'].includes(key) ? -1 : 1) };
+      nse.sort = { key, dir: nse.sort.key === key ? -nse.sort.dir : (['score', 'coverage', 'ret_6m', 'div_yield'].includes(key) ? -1 : 1) };
       document.querySelectorAll('.nse-rank th').forEach((th) => th.removeAttribute('aria-sort'));
       btn.parentElement.setAttribute('aria-sort', nse.sort.dir === 1 ? 'ascending' : 'descending');
       dash.draw('rank-table');
@@ -446,9 +894,18 @@
     const q = (document.querySelector('#nse-q')?.value || '').trim().toLowerCase();
     const sector = document.querySelector('#nse-sector')?.value || '';
     const kase = document.querySelector('#nse-case')?.value || '';
+    const zf = document.querySelector('#nse-ziidi')?.value || '';
     const { key, dir } = nse.sort;
     const shown = rows
-      .filter((r) => (!q || (r.ticker + ' ' + r.name).toLowerCase().includes(q)) && (!sector || r.sector === sector) && (!kase || r.case === kase))
+      .filter((r) => {
+        if (q && !(r.ticker + ' ' + r.name).toLowerCase().includes(q)) return false;
+        if (sector && r.sector !== sector) return false;
+        if (kase && r.case !== kase) return false;
+        if (zf === 'ziidi' && !['reported', 'confirmed'].includes(r.ziidi_status)) return false;
+        if (zf === 'ipo_confirmed' && r.ziidi_status !== 'ipo_confirmed') return false;
+        if (zf === 'unknown' && r.ziidi_status !== 'unknown') return false;
+        return true;
+      })
       .sort((a, b) => {
         const x = a[key], y = b[key];
         if (x == null && y == null) return 0;
@@ -462,42 +919,41 @@
       const tr = document.createElement('tr');
       tr.tabIndex = 0;
       if (current && r.ticker === current.ticker) tr.className = 'nse-picked';
-      nse.cell(tr, r.position, 'nse-num');
-      nse.cell(tr, r.ticker, 'nse-tick');
-      nse.cell(tr, r.name, 'nse-hide-narrow');
-      const score = nse.cell(tr, '');
+      nse.cell(tr, r.position, 'nse-num nse-nowrap');
+      nse.cell(tr, r.ticker, 'nse-tick nse-nowrap');
+      const comp = nse.cell(tr, r.name, 'nse-hide-narrow nse-company');
+      comp.title = r.name;
+      const score = nse.cell(tr, '', 'nse-nowrap');
       const wrap = document.createElement('span');
       wrap.className = 'nse-scorecell';
       const bar = document.createElement('i');
-      bar.style.width = `${(r.score / top) * 4}rem`;
+      bar.style.width = `${(r.score / top) * 2.2}rem`;
       if (r.position <= 5) bar.className = 'nse-top';
       const val = document.createElement('span');
       val.textContent = nse.num1(r.score);
       wrap.append(bar, val);
       score.appendChild(wrap);
-      const caseTd = nse.cell(tr, '');
+      nse.cell(tr, r.coverage == null ? '—' : `${r.coverage}%`, 'nse-num nse-hide-med nse-nowrap');
+      const caseTd = nse.cell(tr, '', 'nse-nowrap');
       if (r.case) {
         const chip = document.createElement('span');
         chip.className = `nse-chip ${nse.caseClass[r.case] || ''}`;
         chip.textContent = nse.caseLabel[r.case] || r.case;
         caseTd.appendChild(chip);
       }
-      nse.cell(tr, r.hold || '');
-      nse.cell(tr, r.ret_6m == null ? '' : nse.pct(r.ret_6m), 'nse-num nse-hide-narrow');
-      nse.cell(tr, r.pe == null ? '' : nse.num1(r.pe), 'nse-num nse-hide-narrow');
-      nse.cell(tr, r.div_yield == null ? '' : nse.pct1(r.div_yield), 'nse-num nse-hide-narrow');
-      nse.cell(tr, nse.money(r.price), 'nse-num');
-      const formula = nse.cell(tr, r.formula_position, 'nse-num nse-hide-narrow');
-      if (r.move) formula.classList.add('nse-move');
+      nse.cell(tr, (r.hold || '').replace(' months', 'm'), 'nse-hide-narrow nse-nowrap');
+      nse.cell(tr, r.ret_6m == null ? '' : nse.pct(r.ret_6m), 'nse-num nse-hide-med nse-nowrap');
+      nse.cell(tr, r.pe == null ? '' : nse.num1(r.pe), 'nse-num nse-hide-med nse-nowrap');
+      nse.cell(tr, r.div_yield == null ? '' : nse.pct1(r.div_yield), 'nse-num nse-hide-med nse-nowrap');
+      nse.cell(tr, nse.money(r.price), 'nse-num nse-nowrap');
+      const formula = nse.cell(tr, r.formula_position, 'nse-num nse-hide-narrow nse-nowrap');
+      if (r.actual_move || r.move) formula.classList.add('nse-move');
       tr.addEventListener('click', () => nse.pick(r.ticker));
       tr.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); nse.pick(r.ticker); } });
       return tr;
     }));
   });
-</script>
 
-<script>
-  // Detail panel for the picked stock.
   dash.draw('d-title', (el) => {
     const r = nse.current();
     el.textContent = r ? `${r.name} (${r.ticker})` : '—';
@@ -506,12 +962,25 @@
   dash.draw('d-meta', (el) => {
     const r = nse.current();
     if (!r) { el.textContent = '—'; return; }
+    const actual = r.actual_move != null ? r.actual_move : (r.formula_position - r.position);
+    let shiftText = null;
+    if (actual !== 0 || r.move) {
+      const dir = actual > 0 ? 'up' : 'down';
+      if (actual === r.move) {
+        shiftText = `Formula #${r.formula_position} → #${r.position} (AI ${r.move > 0 ? '+' : ''}${r.move} on news)`;
+      } else {
+        const peerDiff = actual - (r.move || 0);
+        const peerNote = peerDiff ? `, peers ${peerDiff > 0 ? '+' : ''}${peerDiff}` : '';
+        shiftText = `Formula #${r.formula_position} → #${r.position} (AI ${r.move > 0 ? '+' : ''}${r.move || 0}${peerNote})`;
+      }
+    }
     const parts = [
       `#${r.position} of ${nse.rows().length}`,
-      r.move ? `formula #${r.formula_position}, moved ${Math.abs(r.move)} ${r.move > 0 ? 'up' : 'down'} on the news` : null,
+      shiftText,
       `score ${nse.num1(r.score)}`,
+      r.coverage != null ? `coverage ${r.coverage}%` : null,
       r.sector,
-      `KES ${nse.money(r.price)} on ${nse.day(r.price_date)}`,
+      `KES ${nse.money(r.price)} (${nse.day(r.price_date)})`,
       r.hold ? `hold ${r.hold}` : null,
     ].filter(Boolean);
     el.replaceChildren();
@@ -521,17 +990,25 @@
       chip.textContent = `${nse.caseLabel[r.case] || r.case} case`;
       el.append(chip, ' ');
     }
+    const zMeta = nse.ziidiLabels[r.ziidi_status || 'unknown'];
+    if (zMeta) {
+      const zchip = document.createElement('span');
+      zchip.className = `nse-chip ${zMeta[1]}`;
+      zchip.textContent = zMeta[0];
+      if (r.ziidi_note) zchip.title = r.ziidi_note;
+      el.append(zchip, ' ');
+    }
     el.append(parts.join(' · '));
   });
 
   dash.draw('d-explain', (el) => {
     const r = nse.current();
-    el.textContent = !r ? '—' : (r.explanation || 'Not reviewed yet. The formula reasons below explain the score.');
+    el.textContent = !r ? '—' : (r.explanation || 'Formula-scored (AI commentary pending). See the factor breakdown below or click "See exact math".');
   });
 
   dash.draw('d-reasons', (el) => {
     const r = nse.current();
-    el.textContent = r ? (r.reasons || 'no factor stands out') : '—';
+    el.textContent = r ? (r.reasons || 'balanced across available factors') : '—';
   });
 
   dash.draw('d-factors', (el) => {
@@ -547,11 +1024,11 @@
       const bar = document.createElement('div');
       bar.className = 'nse-bar';
       const fill = document.createElement('i');
-      fill.style.width = `${score == null ? 0 : score}%`;
+      fill.style.width = `${score == null ? 50 : score}%`;
       if (score == null) fill.className = 'nse-none';
       bar.appendChild(fill);
       const val = document.createElement(score == null ? 'em' : 'span');
-      val.textContent = score == null ? 'no data' : String(score);
+      val.textContent = score == null ? '50 (n/a)' : String(score);
       row.append(name, bar, val);
       return row;
     }));
@@ -563,7 +1040,7 @@
     el.replaceChildren();
     if (!r || p.status !== 'ok') return;
     const pts = p.data.filter((d) => d.ticker === r.ticker).map((d) => ({ date: new Date(d.day + 'T00:00:00Z'), close: +d.close }));
-    if (pts.length < 2) return;
+    if (pts.length < 2) { el.textContent = 'Not enough price history for chart.'; return; }
     const width = Math.max(240, el.clientWidth || 320);
     const height = 176;
     const fmt = d3.format(',.2f');
@@ -592,11 +1069,9 @@
     const gradId = `nse-grad-${r.ticker.replace(/[^A-Za-z0-9]/g, '')}`;
     const grad = svg.append('defs').append('linearGradient').attr('id', gradId).attr('x1', 0).attr('x2', 0).attr('y1', 0).attr('y2', 1);
     [[0, .26], [.25, .16], [.5, .08], [.75, .03], [1, 0]].forEach(([o, a]) => grad.append('stop').attr('offset', o).attr('style', `stop-color:${dash.colors[0]};stop-opacity:${a}`));
-    svg.append('path').datum(pts).attr('fill', `url(#${gradId})`)
-      .attr('d', d3.area().x((d) => x(d.date)).y0(height - 22).y1((d) => y(d.close)));
+    svg.append('path').datum(pts).attr('fill', `url(#${gradId})`).attr('d', d3.area().x((d) => x(d.date)).y0(height - 22).y1((d) => y(d.close)));
     svg.append('path').datum(pts).attr('fill', 'none').attr('stroke', dash.colors[0]).attr('stroke-width', 2)
-      .attr('stroke-linejoin', 'round').attr('stroke-linecap', 'round')
-      .attr('d', d3.line().x((d) => x(d.date)).y((d) => y(d.close)));
+      .attr('stroke-linejoin', 'round').attr('stroke-linecap', 'round').attr('d', d3.line().x((d) => x(d.date)).y((d) => y(d.close)));
     const last = pts[pts.length - 1];
     svg.append('circle').attr('cx', x(last.date)).attr('cy', y(last.close)).attr('r', 3).attr('fill', dash.colors[0]);
     const dot = svg.append('circle').attr('r', 4).attr('fill', dash.colors[0]).attr('stroke', 'var(--color-panel)').attr('stroke-width', 2).style('display', 'none');
@@ -623,25 +1098,28 @@
     const n = dash.data('news');
     el.replaceChildren();
     if (!r || n.status !== 'ok') return;
-    const items = n.data.filter((t) => t.ticker === r.ticker || (!t.ticker && t.sector === r.sector)).slice(0, 6);
+    const items = n.data.filter((t) => t.ticker === r.ticker || (!t.ticker && t.sector === r.sector)).slice(0, 8);
     if (!items.length) {
       const li = document.createElement('li');
-      li.textContent = 'No tagged news for this stock or its sector in the last 30 days.';
+      li.textContent = 'No verified news tags for this stock or its sector in the last 30 days.';
       el.appendChild(li);
       return;
     }
     items.forEach((t) => {
       const li = document.createElement('li');
       const a = document.createElement('a');
-      a.href = t.url;
-      a.target = '_blank';
-      a.rel = 'noopener';
-      a.textContent = t.title;
+      a.href = t.url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = t.title;
       const meta = document.createElement('small');
       const effect = t.direction > 0 ? 'good' : t.direction < 0 ? 'bad' : 'neutral';
-      meta.textContent = `${nse.day(t.day)} · ${t.ticker ? 'about the company' : `${t.sector} sector`} · ${effect} for shareholders, strength ${t.strength} · ${t.event}`;
+      meta.textContent = `${nse.day(t.day)} · ${t.ticker ? 'direct' : `${t.sector} sector`} · ${effect} (strength ${t.strength}) · ${t.event}`;
       meta.className = t.direction > 0 ? 'nse-ok' : t.direction < 0 ? 'nse-bad' : '';
       li.append(a, meta);
+      if (t.quote) {
+        const q = document.createElement('div');
+        q.className = 'nse-quote';
+        q.textContent = `"${t.quote}"`;
+        li.appendChild(q);
+      }
       el.appendChild(li);
     });
   });
@@ -663,10 +1141,7 @@
     items.forEach((x) => {
       const li = document.createElement('li');
       const link = document.createElement('a');
-      link.href = x.url;
-      link.target = '_blank';
-      link.rel = 'noopener';
-      link.textContent = x.title;
+      link.href = x.url; link.target = '_blank'; link.rel = 'noopener'; link.textContent = x.title;
       const meta = document.createElement('small');
       meta.textContent = `${nse.day(x.day)} · ${x.source}`;
       li.append(link, meta);
@@ -679,8 +1154,7 @@
     const p = dash.data('posts');
     el.replaceChildren();
     if (!r || p.status !== 'ok') return;
-    const items = p.data.filter((x) => x.ticker === r.ticker)
-      .sort((a, b) => String(b.posted || '').localeCompare(String(a.posted || '')));
+    const items = p.data.filter((x) => x.ticker === r.ticker).sort((a, b) => String(b.posted || '').localeCompare(String(a.posted || '')));
     if (!items.length) {
       const li = document.createElement('li');
       li.textContent = 'No posts naming this company on Reddit or X in the last 30 days.';
@@ -698,13 +1172,19 @@
     });
   });
 
-  // Analysis tab: one drawing fills every metric box from its data-metric and data-format.
   dash.draw('a-val', (el) => {
     const r = nse.current();
     const source = el.dataset.source === 'ranking' ? r : nse.stat();
     const value = source ? source[el.dataset.metric] : null;
     const format = el.dataset.format;
     el.textContent = value == null ? '—' : nse.formats[format](format === 'text' ? value : +value);
+  });
+
+  dash.draw('a-growth', (el) => {
+    const r = nse.current();
+    if (!r || r.eps_growth == null) { el.textContent = '—'; return; }
+    const label = r.quality_metric || 'EPS';
+    el.textContent = `${label} ${nse.formats.ret(+r.eps_growth)}`;
   });
 
   dash.draw('a-range', (el) => {
@@ -714,25 +1194,18 @@
     if (!r || !s || s.low_52w == null || s.high_52w == null) return;
     const lo = +s.low_52w, hi = +s.high_52w;
     const at = hi > lo ? Math.min(1, Math.max(0, (r.price - lo) / (hi - lo))) : 0.5;
-    const track = document.createElement('span');
-    track.className = 'nse-track';
-    const mark = document.createElement('span');
-    mark.className = 'nse-mark';
-    mark.style.left = `calc(${at * 100}% - 1px)`;
-    mark.title = `KES ${nse.money(r.price)}`;
-    const low = document.createElement('span');
-    low.className = 'nse-lo';
-    low.textContent = `low ${nse.money(lo)}`;
-    const high = document.createElement('span');
-    high.className = 'nse-hi';
-    high.textContent = `high ${nse.money(hi)} · now ${nse.money(r.price)}`;
+    const track = document.createElement('span'); track.className = 'nse-track';
+    const mark = document.createElement('span'); mark.className = 'nse-mark';
+    mark.style.left = `calc(${at * 100}% - 1.5px)`; mark.title = `KES ${nse.money(r.price)}`;
+    const low = document.createElement('span'); low.className = 'nse-lo'; low.textContent = `low ${nse.money(lo)}`;
+    const high = document.createElement('span'); high.className = 'nse-hi'; high.textContent = `high ${nse.money(hi)} · now ${nse.money(r.price)}`;
     el.append(track, mark, low, high);
   });
 
   dash.draw('a-trend', (el) => {
     const r = nse.current();
     const s = nse.stat();
-    if (!r || !s || s.ma50 == null || s.ma200 == null) { el.textContent = '—'; return; }
+    if (!r || !s || s.ma50 == null || s.ma200 == null) { el.textContent = '—'; el.className = ''; return; }
     const up = +s.ma50 > +s.ma200;
     el.textContent = up ? (r.price >= +s.ma50 ? 'Up, above both' : 'Up, dipping') : (r.price <= +s.ma50 ? 'Down, below both' : 'Down, recovering');
     el.className = up ? 'nse-ok' : 'nse-bad';
@@ -748,28 +1221,22 @@
     const r = nse.current();
     if (!r) { el.textContent = '—'; return; }
     el.textContent = r.opinion_summary
-      ? `${r.opinion_summary} (${r.opinion_posts} posts on Reddit and X; lowest-weight factor.)`
-      : 'No investment talk about this stock on Reddit or X in the last 30 days.';
+      ? `${r.opinion_summary} (${r.opinion_posts} verified investment posts; lowest weight 3/100.)`
+      : 'No verified investment talk about this stock on Reddit or X in the last 30 days.';
   });
-</script>
 
-<script>
-  // Lower tables.
   dash.draw('news-table', (tbody) => {
     const n = dash.data('news');
     const rows = n.status === 'ok' ? n.data : [];
     tbody.replaceChildren(...rows.map((t) => {
       const tr = document.createElement('tr');
       tr.dataset.key = t.id;
-      nse.cell(tr, nse.day(t.day));
-      nse.cell(tr, t.about);
-      nse.cell(tr, t.direction > 0 ? '+1' : String(t.direction), `nse-num ${t.direction > 0 ? 'nse-ok' : t.direction < 0 ? 'nse-bad' : ''}`);
+      nse.cell(tr, nse.day(t.day), 'nse-nowrap');
+      nse.cell(tr, t.about, 'nse-nowrap nse-tick');
+      nse.cell(tr, t.direction > 0 ? '+1' : String(t.direction), `nse-num nse-nowrap ${t.direction > 0 ? 'nse-ok' : t.direction < 0 ? 'nse-bad' : ''}`);
       const td = nse.cell(tr, '');
       const a = document.createElement('a');
-      a.href = t.url;
-      a.target = '_blank';
-      a.rel = 'noopener';
-      a.textContent = t.event;
+      a.href = t.url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = t.event;
       td.appendChild(a);
       return tr;
     }));
@@ -780,30 +1247,449 @@
     const rows = n.status === 'ok' ? n.data : [];
     tbody.replaceChildren(...rows.map((r) => {
       const tr = document.createElement('tr');
-      nse.cell(tr, r.ticker, 'nse-tick');
-      nse.cell(tr, r.status);
-      nse.cell(tr, r.reason);
+      nse.cell(tr, r.ticker, 'nse-tick nse-nowrap');
+      nse.cell(tr, r.status, 'nse-nowrap');
+      const ztd = nse.cell(tr, '', 'nse-nowrap');
+      const zMeta = nse.ziidiLabels[r.ziidi_status || 'unknown'];
+      if (zMeta) {
+        const chip = document.createElement('span');
+        chip.className = `nse-chip ${zMeta[1]}`;
+        chip.textContent = zMeta[0];
+        ztd.appendChild(chip);
+      }
+      nse.cell(tr, r.reason || '');
       return tr;
     }));
   });
+</script>
 
-  dash.draw('method-table', (tbody) => {
+<script>
+  // ==================== HOW WE CALCULATE (INTERACTIVE WALKTHROUGH) ====================
+  dash.draw('m-stock-select', (sel) => {
+    const all = nse.calcs();
+    if (!all.length) return;
+    const ranked = all.filter((c) => c.ranked).sort((a, b) => (a.position || 999) - (b.position || 999));
+    const unranked = all.filter((c) => !c.ranked).sort((a, b) => a.ticker.localeCompare(b.ticker));
+    const cur = nse.currentCalc();
+    sel.replaceChildren();
+    const g1 = document.createElement('optgroup'); g1.label = `Ranked NSE stocks (${ranked.length})`;
+    ranked.forEach((c) => g1.appendChild(new Option(`#${c.position} ${c.ticker} — ${c.name} (${nse.num1(c.score)})`, c.ticker)));
+    sel.appendChild(g1);
+    if (unranked.length) {
+      const g2 = document.createElement('optgroup'); g2.label = `Excluded by liquidity gate (${unranked.length})`;
+      unranked.forEach((c) => g2.appendChild(new Option(`${c.ticker} — ${c.name} (excluded)`, c.ticker)));
+      sel.appendChild(g2);
+    }
+    if (cur) sel.value = cur.ticker;
+    if (!sel.dataset.bound) {
+      sel.dataset.bound = '1';
+      sel.addEventListener('change', () => nse.pick(sel.value));
+    }
+  });
+
+  dash.draw('m-summary-tiles', (el) => {
+    const c = nse.currentCalc();
+    el.replaceChildren();
+    if (!c) return;
+    const totalRanked = nse.rows().length;
+    const zLabel = (nse.ziidiLabels[c.ziidi?.availability || 'unknown'] || ['Unknown'])[0];
+    const items = [
+      ['Selected stock', `${c.ticker}`, `${c.name} · ${c.sector}`],
+      ['Composite score', c.ranked ? `${nse.num2(c.score)}` : 'Excluded', c.ranked ? `Out of 100 (neutral prior 50)` : (c.excluded || 'Failed liquidity gate')],
+      ['Formula → Final rank', c.ranked ? `#${c.formula_position} → #${c.position}` : 'Not ranked', c.ranked ? `Out of ${totalRanked} ranked stocks` : 'Shown in Watch / Excluded'],
+      ['Data coverage', c.ranked ? `${c.coverage_pct}%` : '—', c.ranked ? `${c.weight_used} of ${c.total_weight} nominal weight observed` : 'No score calculated'],
+      ['Ziidi Trader', zLabel, c.price ? `KES ${nse.money(c.price)} on ${nse.day(c.price_date)}` : 'Check live M-PESA app'],
+    ];
+    items.forEach(([label, val, sub]) => {
+      const div = document.createElement('div'); div.className = 'nse-tile';
+      div.innerHTML = `<span></span><b></b><small></small>`;
+      div.querySelector('span').textContent = label;
+      div.querySelector('b').textContent = val;
+      div.querySelector('small').textContent = sub;
+      el.appendChild(div);
+    });
+  });
+
+  dash.draw('m-eligibility', (el) => {
+    const c = nse.currentCalc();
+    el.replaceChildren();
+    if (!c) return;
+    const liq = c.liquidity || {};
+    const sessions = liq.sessions_60d || 0;
+    const tval = liq.traded_value_60d || 0;
+    const tshare = liq.traded_days_share || 0;
+    const dte = liq.days_to_exit_50k;
+    const checks = [
+      { ok: c.status === 'rank', kind: c.status === 'rank' ? 'pass' : 'fail', title: 'Ordinary NSE equity', detail: `Watchlist status: ${c.status} (${c.currency})` },
+      { ok: sessions >= 30, kind: sessions >= 30 ? 'pass' : 'fail', title: 'Minimum 30 trading sessions', detail: `${sessions} of last 60 sessions stored` },
+      { ok: tval >= 100000, kind: tval >= 100000 ? 'pass' : 'fail', title: 'Avg traded value ≥ KES 100,000/day', detail: `Observed: KES ${Intl.NumberFormat('en').format(Math.round(tval))}/day` },
+      { ok: tshare >= 0.5, kind: tshare >= 0.5 ? 'pass' : 'fail', title: 'Active trades on ≥ 50% of sessions', detail: `Observed: ${nse.formats.pct(tshare)} of sessions had volume > 0` },
+      { ok: dte != null && dte <= 5, kind: dte == null ? 'warn' : (dte <= 5 ? 'pass' : 'warn'), title: 'Retail exit capacity (KES 50k @ 5% vol)', detail: dte == null ? 'Cannot estimate exit time' : `~${dte < 0.1 ? '<0.1' : dte} trading days to exit cleanly` },
+      { ok: ['confirmed', 'reported'].includes(c.ziidi?.availability), kind: ['confirmed', 'reported'].includes(c.ziidi?.availability) ? 'pass' : 'warn', title: `Ziidi Trader: ${(nse.ziidiLabels[c.ziidi?.availability || 'unknown'] || ['Unknown'])[0]}`, detail: c.ziidi?.note || 'Verify live availability in M-PESA Ziidi Trader' },
+    ];
+    checks.forEach((chk) => {
+      const div = document.createElement('div');
+      div.className = `m-check m-check-${chk.kind}`;
+      const icon = document.createElement('span'); icon.className = 'm-check-icon';
+      icon.textContent = chk.kind === 'pass' ? '✓' : (chk.kind === 'fail' ? '✕' : '?');
+      const body = document.createElement('div');
+      const strong = document.createElement('strong'); strong.textContent = chk.title;
+      const small = document.createElement('small'); small.textContent = chk.detail;
+      body.append(strong, small);
+      div.append(icon, body);
+      el.appendChild(div);
+    });
+  });
+
+  dash.draw('m-factor-cards', (el) => {
+    const c = nse.currentCalc();
     const m = dash.data('method');
-    const rows = m.status === 'ok' ? m.data : [];
-    tbody.replaceChildren(...rows.map((f) => {
-      const tr = document.createElement('tr');
-      tr.dataset.key = f.key;
-      nse.cell(tr, f.factor);
-      nse.cell(tr, String(f.weight), 'nse-num');
-      nse.cell(tr, f.measures);
-      nse.cell(tr, f.hold || '');
-      return tr;
+    el.replaceChildren();
+    if (!c || m.status !== 'ok') return;
+    if (!c.ranked) {
+      el.innerHTML = `<div class="m-callout"><b>${c.ticker}</b> did not pass the liquidity gate (${c.excluded || 'excluded'}), so factor percentiles are intentionally withheld. Pick any ranked stock above to inspect its live factor math.</div>`;
+      return;
+    }
+    m.data.forEach((f) => {
+      const tr = (c.factors && c.factors[f.key]) || {};
+      const meta = tr.meta || {};
+      const observed = !!tr.observed;
+      const effScore = tr.effective_score != null ? tr.effective_score : 50;
+      const card = document.createElement('div'); card.className = 'm-fcard';
+
+      const head = document.createElement('div'); head.className = 'm-fcard-head';
+      const title = document.createElement('div'); title.className = 'm-fcard-title';
+      title.innerHTML = `<span>${f.factor}</span><span class="nse-chip nse-chip-soft">${f.weight} pts</span>${f.backtested ? '<span class="nse-chip nse-chip-ziidi">Backtested</span>' : ''}`;
+      const scoreEl = document.createElement('span'); scoreEl.className = 'm-fcard-score';
+      scoreEl.textContent = observed ? `${nse.num1(tr.score)} / 100` : '50.0 (neutral)';
+      head.append(title, scoreEl);
+
+      // Visual peer bar
+      const pbar = document.createElement('div'); pbar.className = 'm-peerbar';
+      const fill = document.createElement('div'); fill.className = 'm-peerbar-fill';
+      fill.style.width = `${Math.max(0, Math.min(100, effScore))}%`;
+      if (!observed) fill.style.opacity = '0.28';
+      const med = document.createElement('span'); med.className = 'm-peerbar-med'; med.title = 'Market neutral / median (50)';
+      const dot = document.createElement('span'); dot.className = 'm-peerbar-dot'; dot.style.left = `${Math.max(2, Math.min(98, effScore))}%`;
+      pbar.append(fill, med, dot);
+
+      // Key-value live numbers specific to each factor
+      const kv = document.createElement('div'); kv.className = 'm-kv';
+      const addRow = (k, v) => {
+        const r = document.createElement('div'); r.className = 'm-kv-row';
+        const s1 = document.createElement('span'); s1.textContent = k;
+        const s2 = document.createElement('strong'); s2.textContent = v;
+        r.append(s1, s2); kv.appendChild(r);
+      };
+
+      if (!observed) {
+        addRow('Observed data', 'Not available for this stock');
+        addRow('Neutral shrinkage', 'Assigned 50.0 (zero artificial rank boost)');
+      } else if (f.key === 'momentum') {
+        addRow('Smoothed 6–1m return', nse.formats.ret(tr.raw));
+        if (meta.start_date && meta.end_date) {
+          addRow('Anchor window', `${nse.day(meta.start_date)} (${nse.money(meta.start_price)}) → ${nse.day(meta.end_date)} (${nse.money(meta.end_price)})`);
+        }
+        addRow('Smoothing', meta.method || '5-day geometric mean');
+      } else if (f.key === 'value') {
+        addRow('Earnings yield (EPS / Price)', nse.pct1(tr.raw));
+        if (meta.pe) addRow('Implied P/E', `${meta.pe}x (EPS KES ${meta.eps != null ? nse.num2(meta.eps) : '—'})`);
+        else if (tr.raw <= 0) addRow('Profitability status', `Loss-making (EPS KES ${meta.eps != null ? nse.num2(meta.eps) : '—'})`);
+        if (meta.benchmark_ey != null) addRow(`Sector benchmark (${meta.sector_peers || 0} peers)`, `${nse.pct1(meta.benchmark_ey)} → diff ${d3.format('+.1%')(meta.relative_ey)}`);
+      } else if (f.key === 'dividend') {
+        addRow('Sustainable yield (scored)', nse.pct2(tr.raw));
+        if (meta.raw_yield != null) addRow('Raw dividend yield', `${nse.pct2(meta.raw_yield)} (DPS KES ${meta.dps != null ? nse.num2(meta.dps) : '—'})`);
+        if (meta.payout_ratio != null) addRow('Payout ratio & multiplier', `${d3.format('.0%')(meta.payout_ratio)} payout · ×${meta.cover_multiplier} sustainability`);
+      } else if (f.key === 'quality') {
+        addRow(`${meta.metric || 'EPS'} growth (YoY)`, nse.formats.ret(tr.raw));
+        if (meta.period) addRow('Verified results period', meta.period);
+      } else if (f.key === 'risk') {
+        addRow('Daily volatility (lower = calmer)', nse.pct2(tr.raw));
+        if (meta.annual_vol != null) addRow('Annualized volatility', `${nse.pct1(meta.annual_vol)} (${meta.sessions} sessions)`);
+        if (meta.downside_daily_vol != null) addRow('Downside daily semi-dev', nse.pct2(meta.downside_daily_vol));
+      } else if (f.key === 'news') {
+        addRow('Deduplicated 30d news score', `${nse.num1(tr.raw)} / 100 (50 = neutral)`);
+      } else if (f.key === 'opinion') {
+        addRow('Shrunk Reddit & X score', `${nse.num1(tr.raw)} / 100 (50 = neutral)`);
+      }
+
+      if (observed && tr.peer_count > 1) {
+        addRow('Peer percentile math', `Beats ${tr.peer_below} of ${tr.peer_count - 1} peers → ${nse.num1(tr.score)}`);
+      }
+      addRow('Points added to composite', `${nse.num2(tr.contribution)} pts (${f.weight}% × ${nse.num1(effScore)})`);
+
+      const formulaBox = document.createElement('div'); formulaBox.className = 'm-formula';
+      formulaBox.textContent = f.formula || f.measures;
+
+      const det = document.createElement('details');
+      det.innerHTML = `<summary>Why this matters on the NSE &amp; edge cases</summary><p><b>Why NSE:</b> ${f.why_nse || f.measures}</p><p><b>Edge cases:</b> ${f.edge_cases || 'Missing factors shrink to 50.'}</p>`;
+
+      card.append(head, pbar, kv, formulaBox, det);
+      el.appendChild(card);
+    });
+  });
+
+  dash.draw('m-shrink-note', (el) => {
+    const c = nse.currentCalc();
+    if (!c || !c.ranked) { el.textContent = 'Select a ranked stock to inspect exact weighted arithmetic.'; return; }
+    const diff = c.raw_available_score != null ? (c.raw_available_score - c.score) : 0;
+    if (nse.methodMode === 'shrunk') {
+      el.innerHTML = `<b>Active model (Neutral Shrinkage):</b> <b>${c.ticker}</b> has <b>${c.coverage_pct}%</b> verified data coverage (${c.weight_used}/${c.total_weight} weight). Any unobserved factor receives neutral <b>50.0</b>, producing <b>${nse.num2(c.score)} / 100</b>. ${Math.abs(diff) >= 0.2 ? `(The old available-only formula would have rescaled missing weights up and shown <b>${nse.num2(c.raw_available_score)}</b>, a ${diff > 0 ? '+' : ''}${nse.num2(diff)} pt distortion.)` : 'Because coverage is high, neutral shrinkage and available-only nearly agree.'}`;
+    } else {
+      el.innerHTML = `<b>Comparison (Old Available-Only Rescaling):</b> Ignoring missing factors rescales the ${c.weight_used} observed points up to 100%, giving <b>${nse.num2(c.raw_available_score)} / 100</b> instead of the active shrunk score <b>${nse.num2(c.score)}</b>. We retired this as the primary score because sparse-data stocks (e.g. only 2 factors observed) could jump ahead of fully documented companies.`;
+    }
+  });
+
+  dash.draw('m-sum-table', (tbody) => {
+    const c = nse.currentCalc();
+    const m = dash.data('method');
+    tbody.replaceChildren();
+    if (!c || !c.ranked || m.status !== 'ok') return;
+    let sumPts = 0;
+    let sumEffW = 0;
+    const isShrunk = nse.methodMode === 'shrunk';
+    m.data.forEach((f) => {
+      const tr = (c.factors && c.factors[f.key]) || {};
+      const obs = !!tr.observed;
+      const trEl = document.createElement('tr');
+      nse.cell(trEl, f.factor, 'nse-tick');
+      const st = nse.cell(trEl, obs ? 'Verified' : (isShrunk ? 'Missing → Neutral 50' : 'Omitted (rescaled)'));
+      if (!obs) st.className = 'nse-move';
+      nse.cell(trEl, `${f.weight}%`, 'nse-num');
+      if (isShrunk) {
+        const sc = tr.effective_score != null ? tr.effective_score : 50;
+        const pts = tr.contribution != null ? tr.contribution : (f.weight * 0.5);
+        sumPts += pts; sumEffW += f.weight;
+        nse.cell(trEl, nse.num2(sc), 'nse-num');
+        nse.cell(trEl, `${f.weight.toFixed(1)}%`, 'nse-num');
+        nse.cell(trEl, nse.num2(pts), 'nse-num');
+      } else {
+        const effW = obs && c.weight_used ? (100 * f.weight / c.weight_used) : 0;
+        const pts = obs && tr.available_only_contribution != null ? tr.available_only_contribution : 0;
+        sumPts += pts; sumEffW += effW;
+        nse.cell(trEl, obs ? nse.num2(tr.score) : '—', 'nse-num');
+        nse.cell(trEl, obs ? `${effW.toFixed(1)}%` : '0.0%', 'nse-num');
+        nse.cell(trEl, obs ? nse.num2(pts) : '—', 'nse-num');
+      }
+      tbody.appendChild(trEl);
+    });
+    const tot = document.createElement('tr');
+    tot.style.fontWeight = '700';
+    tot.style.background = 'var(--color-surface-2)';
+    nse.cell(tot, 'Total Score');
+    nse.cell(tot, isShrunk ? `Matches published score (${nse.num1(c.score)})` : 'Old rescaled score (for comparison)');
+    nse.cell(tot, `${c.total_weight}%`, 'nse-num');
+    nse.cell(tot, '—', 'nse-num');
+    nse.cell(tot, `${sumEffW.toFixed(1)}%`, 'nse-num');
+    nse.cell(tot, nse.num2(sumPts), 'nse-num');
+    tbody.appendChild(tot);
+  });
+
+  dash.draw('m-ai-models', (el) => {
+    const bt = nse.bt();
+    if (bt && bt.models) el.textContent = `${bt.models.extraction} + ${bt.models.review}`;
+  });
+
+  dash.draw('m-ai-checks', (el) => {
+    const checks = [
+      ['Verbatim quote check', 'Every news tag, EPS/PAT figure & social summary quote must match the source text word-for-word or is dropped.'],
+      ['Sign & exact precision check', 'Negative numbers require an explicit loss/minus cue; Python rejects rounded or invented decimals.'],
+      ['No formula-only moves', 'AI cannot shift a stock rank by citing P/E or momentum (already in the formula). Only verified news/opinion counts.'],
+      ['Hard ±5 actual rank cap', 'Python enforces |final_rank − formula_rank| ≤ 5 (and ≤ 1 for opinion alone) even when neighboring stocks shift.'],
+    ];
+    el.replaceChildren(...checks.map(([t, d]) => {
+      const div = document.createElement('div'); div.className = 'm-check m-check-pass';
+      div.innerHTML = `<span class="m-check-icon">✓</span><div><strong></strong><small></small></div>`;
+      div.querySelector('strong').textContent = t;
+      div.querySelector('small').textContent = d;
+      return div;
     }));
   });
 
-  // A link to #ranking, #stock, #news, #not-ranked or #method scrolls there once drawn.
-  dash.onData(() => {
-    const named = document.getElementById(location.hash.slice(1));
-    if (named && !window.nseScrolled && nse.rows().length) { window.nseScrolled = true; named.scrollIntoView(); dash.setLink(named.id); }
+  dash.draw('m-ai-trace', (el) => {
+    const c = nse.currentCalc();
+    el.replaceChildren();
+    if (!c) return;
+    const ai = c.ai_review || {};
+    const h = document.createElement('strong'); h.textContent = `AI Review Audit — ${c.ticker}`;
+    const kv = document.createElement('div'); kv.className = 'm-kv';
+    const add = (k, v) => {
+      const r = document.createElement('div'); r.className = 'm-kv-row';
+      r.innerHTML = `<span></span><strong></strong>`;
+      r.querySelector('span').textContent = k;
+      r.querySelector('strong').textContent = v;
+      kv.appendChild(r);
+    };
+    add('Extraction model', ai.extraction_model || 'Gemini Hydrogen');
+    add('Review model', ai.model || 'Gemini Neon (High)');
+    add('Formula rank', c.formula_position ? `#${c.formula_position}` : 'Not ranked');
+    add('AI permitted shift', ai.permitted_move ? `${ai.permitted_move > 0 ? '+' : ''}${ai.permitted_move} places` : '0 (unchanged)');
+    add('Actual net rank shift', ai.actual_move ? `${ai.actual_move > 0 ? '+' : ''}${ai.actual_move} places` : '0 (unchanged)');
+    add('Deterministic Case', ai.case ? (nse.caseLabel[ai.case] || ai.case) : 'Not reviewed');
+    add('Verified evidence IDs', (ai.evidence && ai.evidence.length) ? ai.evidence.join(', ') : 'Formula factors only');
+    const p = document.createElement('p'); p.className = 'nse-sub';
+    p.textContent = ai.explanation || 'No AI narrative cached yet for this stock.';
+    el.append(h, kv, p);
+  });
+
+  dash.draw('m-ziidi-calc', (el) => {
+    const c = nse.currentCalc();
+    const bt = nse.bt();
+    const price = (c && c.price) ? +c.price : 30.0;
+    const ticker = c ? c.ticker : 'NSE stock';
+    const amount = Math.max(100, +(document.getElementById('z-amount')?.value || 10000));
+    const tariffKey = document.getElementById('z-tariff')?.value || 'central';
+    const gainPct = +(document.getElementById('z-gain')?.value || 15) / 100;
+    const spreadPct = Math.max(0, +(document.getElementById('z-spread')?.value || 0.5)) / 100;
+    const rates = { central: 0.0148, conservative: 0.0184, broker: 0.021 };
+    const rate = rates[tariffKey] || 0.0148;
+    const stamp = 2.0;
+    const feeOf = (v) => v <= 0 ? 0 : v * rate + stamp * Math.ceil(v / 10000);
+
+    // Whole shares affordable after buy fee
+    let shares = Math.floor(amount / (price * (1 + rate) + 0.0001));
+    while (shares > 0 && (shares * price + feeOf(shares * price)) > amount) shares -= 1;
+    if (shares <= 0) {
+      const minOne = price + feeOf(price);
+      el.innerHTML = `<div class="m-callout">Increase your investment amount to at least <b>KES ${nse.money(Math.ceil(minOne))}</b> to afford 1 whole share of <b>${ticker}</b> (KES ${nse.money(price)} + KES ${nse.money(feeOf(price))} buy fee) on Ziidi Trader.</div>`;
+      return;
+    }
+    const buyVal = shares * price;
+    const buyFee = feeOf(buyVal);
+    const totalOutlay = buyVal + buyFee;
+    const exitPrice = price * (1 + gainPct) * (1 - spreadPct);
+    const sellVal = shares * exitPrice;
+    const sellFee = feeOf(sellVal);
+    const netProceeds = sellVal - sellFee;
+    const netProfit = netProceeds - totalOutlay;
+    const netPct = totalOutlay > 0 ? netProfit / totalOutlay : 0;
+
+    // Exact break-even sale price (including spread & sell stamp step boundary)
+    let beGrossVal = (totalOutlay + stamp * Math.ceil(totalOutlay / 10000)) / (1 - rate);
+    beGrossVal = (totalOutlay + stamp * Math.ceil(beGrossVal / 10000)) / (1 - rate);
+    const bePrice = (beGrossVal / shares) / Math.max(0.01, (1 - spreadPct));
+    const beMove = price > 0 ? (bePrice / price - 1) : 0;
+
+    const tbillEff = (bt && bt.benchmarks && bt.benchmarks.tbill_91d_effective) || 0.0904;
+    const tbillProfit = totalOutlay * tbillEff;
+
+    el.innerHTML = `
+      <dl class="nse-metrics">
+        <div><dt>Whole shares (${ticker})</dt><dd>${shares.toLocaleString()} @ KES ${nse.money(price)}</dd></div>
+        <div><dt>Buy + Sell fees</dt><dd>KES ${nse.money(buyFee + sellFee)}</dd></div>
+        <div><dt>Break-even price</dt><dd>KES ${nse.money(bePrice)}</dd></div>
+        <div><dt>Gain needed to break even</dt><dd class="nse-warn">${d3.format('+.2%')(beMove)}</dd></div>
+        <div><dt>Est. net gain (@ ${d3.format('+.0%')(gainPct)})</dt><dd class="${netProfit >= 0 ? 'nse-ok' : 'nse-bad'}">KES ${nse.money(netProfit)} (${d3.format('+.1%')(netPct)})</dd></div>
+        <div><dt>12m CBK T-Bill benchmark</dt><dd>KES ${nse.money(tbillProfit)} (${d3.format('.1%')(tbillEff)})</dd></div>
+      </dl>
+      <div class="m-callout">
+        On a <b>KES ${Intl.NumberFormat('en').format(Math.round(totalOutlay))}</b> investment in <b>${ticker}</b> (${shares} shares), buy charges are <b>KES ${nse.money(buyFee)}</b> and sell charges are <b>KES ${nse.money(sellFee)}</b> (${d3.format('.2%')((buyFee + sellFee) / Math.max(1, buyVal))} round-trip, before ${d3.format('.1%')(spreadPct)} spread).
+        Your stock needs to rise <b>${d3.format('+.2%')(beMove)}</b> just to break even — and beat <b>~${d3.format('.1%')(tbillEff)}</b> to outperform risk-free Kenyan Treasury Bills (dividends excluded from this price-only line).
+      </div>
+    `;
+  });
+</script>
+
+<script>
+  // ==================== BACKTEST & SOURCES VIEWS ====================
+  dash.draw('bt-meta', (el) => {
+    const bt = nse.bt();
+    if (!bt || !bt.history_range) { el.textContent = 'Run `python -m nse_ranker export` with historical Mendeley prices loaded to populate live backtest tables.'; return; }
+    const h = bt.history_range;
+    el.innerHTML = `<b>Dataset verified:</b> ${h.tickers} NSE stocks (including later-delisted counters), <b>${nse.day(h.first)} → ${nse.day(h.last)}</b> (${h.months_tested} monthly formations). Weekend dates quarantined · Ranks frozen before looking forward · Next-day positive-volume entry · Price-only returns (dividends omitted).`;
+  });
+
+  dash.draw('bt-summary-table', (tbody) => {
+    const bt = nse.bt();
+    tbody.replaceChildren();
+    if (!bt || !bt.summary) return;
+    ['1', '3', '6', '12'].forEach((m) => {
+      const s = bt.summary[m];
+      if (!s) return;
+      const tr = document.createElement('tr');
+      nse.cell(tr, `${m} month${m === '1' ? '' : 's'}`, 'nse-tick');
+      nse.cell(tr, String(s.periods), 'nse-num');
+      nse.cell(tr, d3.format('+.1%')(s.top), `nse-num ${s.top > 0 ? 'nse-ok' : 'nse-bad'}`);
+      nse.cell(tr, d3.format('+.1%')(s.all), 'nse-num');
+      nse.cell(tr, d3.format('+.1%')(s.bottom), 'nse-num');
+      nse.cell(tr, d3.format('+.1%')(s.edge), `nse-num ${s.edge > 0 ? 'nse-ok' : 'nse-bad'}`);
+      nse.cell(tr, d3.format('.0%')(s.top_beat_all), 'nse-num');
+      nse.cell(tr, d3.format('.2f')(s.ic), 'nse-num');
+      nse.cell(tr, d3.format('.2f')(s.nw_t), 'nse-num');
+      nse.cell(tr, d3.format('+.1%')(s.top_after_costs), `nse-num ${s.top_after_costs > 0 ? 'nse-ok' : 'nse-bad'}`);
+      tbody.appendChild(tr);
+    });
+  });
+
+  dash.draw('bt-splits', (el) => {
+    const bt = nse.bt();
+    el.replaceChildren();
+    if (!bt || !bt.splits) return;
+    [
+      ['train_2008_2016', 'Training Era (2008–2016)', 'Outcomes strictly matured by 31 Dec 2016'],
+      ['eval_2017_2026', 'Out-of-Sample Era (2017–2026)', 'Modern NSE regime including bear market & 2024–2026 rally'],
+    ].forEach(([key, title, desc]) => {
+      const sp = bt.splits[key] || {};
+      const box = document.createElement('div'); box.className = 'm-fcard';
+      const s6 = sp['6'], s12 = sp['12'];
+      box.innerHTML = `<strong>${title}</strong><span class="nse-sub">${desc}</span>`;
+      const kv = document.createElement('div'); kv.className = 'm-kv';
+      const add = (k, v) => {
+        const r = document.createElement('div'); r.className = 'm-kv-row';
+        r.innerHTML = `<span>${k}</span><strong>${v}</strong>`;
+        kv.appendChild(r);
+      };
+      if (s6) {
+        add('6-month edge (Top − Avg)', `${d3.format('+.2%')(s6.edge)} (beat ${d3.format('.0%')(s6.top_beat_all)}, IC ${d3.format('.2f')(s6.ic)})`);
+      }
+      if (s12) {
+        add('12-month Top 1/5 return', `${d3.format('+.1%')(s12.top)} vs avg ${d3.format('+.1%')(s12.all)}`);
+        add('12-month edge (Top − Avg)', `${d3.format('+.2%')(s12.edge)} (beat ${d3.format('.0%')(s12.top_beat_all)}, IC ${d3.format('.2f')(s12.ic)}, NW-t ${d3.format('.2f')(s12.nw_t)})`);
+        add('12-month Top after Ziidi fees', d3.format('+.1%')(s12.top_after_costs));
+      }
+      box.appendChild(kv);
+      el.appendChild(box);
+    });
+  });
+
+  dash.draw('bt-hysteresis', (el) => {
+    const bt = nse.bt();
+    el.replaceChildren();
+    if (!bt || !bt.hysteresis) return;
+    const cards = [
+      ['no_buffer_ziidi', 'Monthly Churn (No Buffer)', false, 'Replaces stocks every month as soon as they leave top 5 under Ziidi 1.48%+stamp fees.'],
+      ['buffered_ziidi', '45% Rank Buffer (2008–2026)', true, 'Buy top 5, keep holding until a stock drops out of the top 45%. Massive fee savings.'],
+      ['buffered_eval_2017_2026', '45% Rank Buffer (2017–2026)', true, 'Out-of-sample modern NSE net performance under Ziidi central fees.'],
+      ['buffered_conservative', 'Conservative Stress (1.84%/side)', false, 'Same 45% buffer tested under higher ~3.7% round-trip retail fee stress.'],
+    ];
+    cards.forEach(([key, title, hi, desc]) => {
+      const h = bt.hysteresis[key];
+      if (!h || h.cagr == null) return;
+      const div = document.createElement('div');
+      div.className = `m-stat-box${hi ? ' m-highlight' : ''}`;
+      div.innerHTML = `
+        <h3>${title}</h3>
+        <div class="m-stat-big ${h.cagr >= 0 ? 'nse-ok' : 'nse-bad'}">${d3.format('+.2%')(h.cagr)} <small style="font-size:0.75rem;color:var(--color-fg-muted)">net CAGR</small></div>
+        <div class="m-kv">
+          <div class="m-kv-row"><span>Net alpha vs equal-wt NSE</span><strong>${d3.format('+.2%')(h.net_alpha)}/yr</strong></div>
+          <div class="m-kv-row"><span>Annualized turnover</span><strong>${h.annual_turnover}× / yr</strong></div>
+          <div class="m-kv-row"><span>Sharpe / Max Drawdown</span><strong>${h.sharpe} · ${d3.format('+.0%')(h.max_drawdown)}</strong></div>
+        </div>
+        <span class="nse-sub">${desc}</span>
+      `;
+      el.appendChild(div);
+    });
+  });
+
+  dash.draw('s-ai-stack', (el) => {
+    const bt = nse.bt();
+    const m = (bt && bt.models) || { extraction: 'Gemini Hydrogen (Medium)', results: 'Gemini Hydrogen (Medium)', opinion: 'Gemini Hydrogen (Low)', review: 'Gemini Neon (High)' };
+    el.innerHTML = `
+      <div class="m-kv-row"><span>Kenyan news event tagging</span><strong>${m.extraction}</strong></div>
+      <div class="m-kv-row"><span>Results EPS / PAT / ROE extraction</span><strong>${m.results}</strong></div>
+      <div class="m-kv-row"><span>Reddit &amp; X sentiment summary</span><strong>${m.opinion}</strong></div>
+      <div class="m-kv-row"><span>Final stock thesis &amp; review</span><strong>${m.review}</strong></div>
+      <div class="m-kv-row"><span>Claude / Anthropic models used</span><strong>None (100% Gemini via agy CLI / Gemini API)</strong></div>
+    `;
   });
 </script>

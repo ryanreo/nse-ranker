@@ -18,6 +18,10 @@ class TestLiquidity(unittest.TestCase):
     def test_busy_stock_passes(self):
         self.assertIsNone(scoring.liquidity_problem(steady(10, 10)))   # 10 x 100,000 = KES 1M a day
 
+    def test_incomplete_liquidity_history_is_flagged(self):
+        # Single high-volume session must NOT pass the liquidity gate
+        self.assertIn("short history", scoring.liquidity_problem(rows([50.0], volume=100_000)))
+
     def test_thin_stock_is_excluded(self):
         self.assertIn("thin trading", scoring.liquidity_problem(steady(10, 10, volume=500)))
 
@@ -25,11 +29,21 @@ class TestLiquidity(unittest.TestCase):
         mostly_idle = rows([10.0] * 60, volume=0)[:-20] + rows([10.0] * 20, volume=1_000_000)
         self.assertIn("only 33%", scoring.liquidity_problem(mostly_idle))
 
+    def test_days_to_exit_capacity(self):
+        self.assertAlmostEqual(scoring.days_to_exit(100_000, position_kes=50_000, participation=0.05), 10.0)
+
 
 class TestFactors(unittest.TestCase):
     def test_momentum_skips_the_last_month(self):
         closes = [10.0] * 110 + [20.0] * 96 + [5.0] * 21   # doubled, then crashed last month
         self.assertAlmostEqual(scoring.momentum(rows(closes)), 1.0)
+
+    def test_momentum_smooths_single_day_endpoint_spike(self):
+        # A one-day outlier print on the anchor day is damped by the 5-day geometric mean
+        closes = [10.0] * 200
+        closes[-127] = 20.0   # single bogus print
+        m = scoring.momentum(rows(closes))
+        self.assertLess(abs(m), 0.16)   # single-day raw would be -50%
 
     def test_momentum_needs_six_months(self):
         self.assertIsNone(scoring.momentum(steady(10, 20, days=100)))
@@ -40,9 +54,14 @@ class TestFactors(unittest.TestCase):
     def test_loss_makers_get_negative_earnings_yield(self):
         self.assertEqual(scoring.earnings_yield(-2, 20), -0.1)
 
-    def test_dividend_counts_only_the_part_earnings_cover(self):
-        self.assertAlmostEqual(scoring.covered_yield(eps=2, dps=3, price=20), 0.10)   # not 0.15
+    def test_dividend_sustainability_penalises_high_payout_and_traps(self):
+        # Payout <= 80% gets full credit: dps=1, eps=4 (25% payout) -> 5.0%
         self.assertAlmostEqual(scoring.covered_yield(eps=4, dps=1, price=20), 0.05)
+        # Payout = 100% gets 0.80 sustainability factor: dps=2, eps=2 -> 10% * 0.8 = 8.0%
+        self.assertAlmostEqual(scoring.covered_yield(eps=2, dps=2, price=20), 0.08)
+        # Payout = 250% trap: dps=5, eps=2 -> heavily discounted below 5%
+        self.assertLess(scoring.covered_yield(eps=2, dps=5, price=20), 0.04)
+        # Loss maker gets 0.0
         self.assertEqual(scoring.covered_yield(eps=-1, dps=1, price=20), 0.0)
 
     def test_impossible_yields_are_treated_as_bad_data(self):
@@ -64,12 +83,14 @@ class TestScores(unittest.TestCase):
         scores = scoring.percentile_scores({"A": 1, "B": 3}, higher_is_better=False)
         self.assertEqual(scores, {"A": 100, "B": 0})
 
-    def test_sector_relative_value(self):
+    def test_empirical_bayes_sector_relative_value(self):
         raw = {"B1": 0.10, "B2": 0.20, "B3": 0.30, "T1": 0.05}
         sectors = {"B1": "Banking", "B2": "Banking", "B3": "Banking", "T1": "Telecom"}
         relative = scoring.relative_to_sector(raw, sectors)
-        self.assertAlmostEqual(relative["B2"], 0.0)              # the median bank
-        self.assertAlmostEqual(relative["T1"], 0.05 - 0.15)      # a lone telco vs the market
+        # B3 is the cheapest bank, B1 the most expensive bank, T1 (lone telco) compares vs market median 0.15
+        self.assertGreater(relative["B3"], relative["B2"])
+        self.assertGreater(relative["B2"], relative["B1"])
+        self.assertAlmostEqual(relative["T1"], 0.05 - 0.15)
 
 
 class TestScoreAll(unittest.TestCase):
@@ -79,8 +100,8 @@ class TestScoreAll(unittest.TestCase):
 
     def test_better_stock_ranks_first_and_thin_stock_is_excluded(self):
         results = scoring.score_all([
-            self.stock("WEAK", 20, 10, eps=0.5, dps=0.1),   # falling, expensive, low dividend
-            self.stock("GOOD", 10, 20, eps=3.0, dps=1.5),   # rising, cheap, good dividend
+            self.stock("WEAK", 20, 10, eps=0.5, dps=0.1),
+            self.stock("GOOD", 10, 20, eps=3.0, dps=1.5),
             self.stock("THIN", 10, 20, volume=10),
         ])
         self.assertEqual([r["ticker"] for r in results], ["GOOD", "WEAK", "THIN"])
@@ -88,11 +109,19 @@ class TestScoreAll(unittest.TestCase):
         self.assertIsNone(results[2]["score"])
         self.assertIn("thin trading", results[2]["excluded"])
 
-    def test_missing_factors_are_left_out_not_counted_as_zero(self):
-        result = scoring.score_all([self.stock("A", 10, 20), self.stock("B", 10, 15)])[0]
-        self.assertIsNone(result["factors"]["quality"])
-        w = scoring.WEIGHTS
-        self.assertEqual(result["weight_used"], w["momentum"] + w["value"] + w["dividend"] + w["risk"])   # no quality, news, opinion
+    def test_missing_factors_shrink_to_neutral_not_inflate_score(self):
+        # Stock SPARSE has no EPS/dividend/quality/news/opinion; FULL has strong fundamentals too
+        sparse = self.stock("SPARSE", 10, 20, eps=None, dps=None)
+        full = self.stock("FULL", 10, 19, eps=3.0, dps=1.2, eps_growth=0.25, news=75, opinion=65)
+        weak = self.stock("WEAK", 20, 10, eps=0.5, dps=0.1, eps_growth=-0.10, news=35, opinion=40)
+        res = {r["ticker"]: r for r in scoring.score_all([sparse, full, weak])}
+        self.assertEqual(res["SPARSE"]["weight_used"], 35)
+        self.assertAlmostEqual(res["SPARSE"]["coverage"], 0.35)
+        # Neutral shrinkage keeps sparse stock well below a fully-verified strong stock
+        self.assertLess(res["SPARSE"]["score"], res["FULL"]["score"])
+        # Exact trace contributions sum to the displayed score
+        trace_sum = sum(f["contribution"] for f in res["FULL"]["trace"].values())
+        self.assertAlmostEqual(trace_sum, res["FULL"]["score"], places=2)
 
     def test_opinion_can_only_nudge_the_score(self):
         base = dict(start=10, end=12)
@@ -100,7 +129,7 @@ class TestScoreAll(unittest.TestCase):
         hyped = scoring.score_all([self.stock("A", **base, opinion=100), self.stock("B", 10, 14, opinion=50)])
         score = {r["ticker"]: r["score"] for r in quiet}
         hyped_score = {r["ticker"]: r["score"] for r in hyped}
-        self.assertLess(hyped_score["A"] - score["A"], 2.0)   # 3 points of weight out of 78
+        self.assertAlmostEqual(hyped_score["A"] - score["A"], 1.5, places=3)   # 3% * (100 - 50) = 1.5 pts
 
 
 if __name__ == "__main__":

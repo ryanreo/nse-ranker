@@ -1,7 +1,7 @@
 # News sources and the Kenyan topics that move whole sectors.
 #
 # ai_use: whether article text may be passed to an AI model in section 7.
-#   Business Daily and Nation say "ai-train=no, use=reference" and block ClaudeBot, so for them we keep
+#   Business Daily and Nation say "ai-train=no, use=reference" and restrict bots, so for them we keep
 #   only the headline, link and the feed's short summary, and never send their text to AI.
 
 [[source]]

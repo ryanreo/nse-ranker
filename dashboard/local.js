@@ -1,13 +1,14 @@
-// Local stand-in for the online dashboard's `dash` functions, so dashboard/index.html runs unchanged on
-// localhost. Data comes from the local server's /data/<id>.json (the files `export` writes).
+// Static & localhost data loader for dashboard/index.html.
+// Loads /data/<id>.json exported by `python -m nse_ranker export`.
 (function () {
   const store = {};          // id -> {status, data, message}
   const calcs = {};          // id -> {inputs, fn}
   const draws = {};          // name -> fn(el)
   const listeners = [];      // dash.onData callbacks
+  const OPTIONAL = new Set(['calculations', 'backtest']);
 
   function ids() {
-    const found = new Set();
+    const found = new Set(['calculations', 'backtest']);
     document.querySelectorAll('[data-source]').forEach((el) => {
       el.dataset.source.split(/\s+/).filter(Boolean).forEach((id) => found.add(id));
     });
@@ -32,7 +33,7 @@
 
   function runDraw(name) {
     document.querySelectorAll(`[data-draw="${name}"]`).forEach((el) => {
-      if (el.closest('[hidden]')) return;   // like the online dashboard: hidden drawings wait
+      if (el.closest('[hidden]')) return;
       try { draws[name](el); } catch (error) { console.error(`drawing ${name}:`, error); }
     });
   }
@@ -45,7 +46,8 @@
   window.dash = {
     data(id) {
       const d = store[id] || { status: 'loading', data: [] };
-      return { ...d, rows: d.data, columns: d.data && d.data[0] ? Object.keys(d.data[0]) : [], meta: [] };
+      const rows = Array.isArray(d.data) ? d.data : [];
+      return { ...d, rows, columns: rows[0] ? Object.keys(rows[0]) : [], meta: [] };
     },
     onData(fn) { listeners.push(fn); try { fn(); } catch (error) { console.error(error); } },
     draw(name, fn) {
@@ -55,8 +57,8 @@
       if (draws[name]) runDraw(name);
     },
     calc(id, { inputs, fn }) { calcs[id] = { inputs, fn }; },
-    loader() {},             // local data is already rows
-    colors: ['#3b6ea8', '#c2703d', '#4f8a5b', '#8a5aa8', '#b04a5a', '#5a8a8a', '#a8913b', '#6b6b6b'],
+    loader() {},
+    colors: ['#3b6ea8', '#52c49c', '#c2703d', '#8a5aa8', '#b04a5a', '#5a8a8a', '#a8913b', '#6b6b6b'],
     params: () => ({}),
     setParams() {},
     resetParams() {},
@@ -73,12 +75,12 @@
         store[id] = { status: 'ok', data: await response.json() };
       } catch (error) {
         store[id] = { status: 'error', data: [], message: String(error) };
-        console.error(`data ${id}:`, error);
+        if (!OPTIONAL.has(id)) console.error(`data ${id}:`, error);
       }
     }));
     runCalcs();
     redrawAll();
-    const missing = wanted.filter((id) => store[id].status !== 'ok');
+    const missing = wanted.filter((id) => !OPTIONAL.has(id) && store[id].status !== 'ok');
     const note = document.getElementById('local-status');
     if (note) {
       note.textContent = missing.length
@@ -87,7 +89,6 @@
     }
   }
 
-  // Show/hide panes run their drawings once visible; redraw charts when the window changes size.
   new MutationObserver(() => Object.keys(draws).forEach(runDraw))
     .observe(document.documentElement, { attributes: true, subtree: true, attributeFilter: ['hidden'] });
   let resizeTimer;

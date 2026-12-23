@@ -4,7 +4,6 @@ Serves dashboard/index.html with a local stand-in for the online dashboard's fun
 (dashboard/local.js and local.css), and the data files `export` wrote to reports/dashboard/.
 """
 import json
-from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -12,10 +11,13 @@ from .export import OUT_DIR
 
 DASHBOARD_DIR = Path(__file__).parent.parent / "dashboard"
 D3 = "https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"
-DATA_NAMES = {"ranking", "prices", "news", "articles", "posts", "stats", "not_ranked", "method", "stocks"}
+DATA_NAMES = {
+    "ranking", "calculations", "backtest", "prices", "news",
+    "articles", "posts", "stats", "not_ranked", "method", "stocks",
+}
 
 
-def page(title="NSE Watchlist Ranking (local)"):
+def page(title="NSE Watchlist — Nairobi Securities Exchange Research"):
     """The dashboard page wrapped in a full HTML document for the browser."""
     body = (DASHBOARD_DIR / "index.html").read_text(encoding="utf-8")
     return f"""<!doctype html>
@@ -23,7 +25,7 @@ def page(title="NSE Watchlist Ranking (local)"):
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="A research ranking of Nairobi Securities Exchange stocks. Not financial advice.">
+<meta name="description" content="Transparent quantitative research ranking of Nairobi Securities Exchange stocks with interactive calculation traces, backtest evidence, and Ziidi Trader fee analysis. Not financial advice.">
 <title>{title}</title>
 <link rel="stylesheet" href="/local.css">
 <script src="{D3}"></script>

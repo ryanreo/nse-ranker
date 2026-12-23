@@ -1,10 +1,8 @@
-"""Online opinion from Reddit and X, summarised by Haiku. The lowest-weight factor (3 points).
+"""Online opinion from Reddit and X, summarised by Gemini Hydrogen. The lowest-weight factor (3 points).
 
 - X: OpenCLI (`opencli twitter search`), one search per stock, through your logged-in Chrome.
-  (Agent-Reach's `twitter` CLI 0.8.5 gets HTTP 404 from X as of Oct 2026, so it isn't used.)
 - Reddit: OpenCLI, which reads through your logged-in Chrome (needs the OpenCLI extension connected).
-  Rather than one search per stock, it reads the newest posts from a few Kenyan subreddits once per
-  run and matches them to stocks by name, like the news. Fewer requests, gentler on the account.
+  Reads newest posts from Kenyan subreddits once per run and matches them to stocks by name.
 If a source isn't set up, it's skipped and the run says so.
 """
 import json
@@ -13,16 +11,17 @@ import subprocess
 import time
 from datetime import date, datetime, timedelta, timezone
 
-from . import haiku
+from . import llm
 from .news import Matcher
 
 DAYS = 30
 MAX_POSTS = 15          # X posts per stock search
 MIN_POSTS = 2           # fewer than this: no opinion score
 HYPE_DISCOUNT = 0.5     # hype or promotion counts half
-MAX_FAILURES_IN_A_ROW = 3   # one-off failures (timeouts) tolerated before a source is dropped for the run
+SHRINKAGE_K = 6.0       # sample-size shrinkage: 2 posts can't look like overwhelming conviction
+MAX_FAILURES_IN_A_ROW = 3
 SUBREDDITS = ["nsekenya", "Kenya", "nairobi"]
-SUBREDDIT_POSTS = 100   # newest posts read from each subreddit
+SUBREDDIT_POSTS = 100
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS opinions (
@@ -35,8 +34,6 @@ CREATE TABLE IF NOT EXISTS opinions (
     quotes    TEXT NOT NULL,      -- JSON list of {quote, url}
     PRIMARY KEY (ticker, date)
 );
--- The posts behind each reading, for the dashboard. Usernames are never stored; the link is kept
--- only to avoid saving a post twice and isn't exported.
 CREATE TABLE IF NOT EXISTS opinion_posts (
     ticker   TEXT NOT NULL,
     platform TEXT NOT NULL,       -- "Reddit" or "X"
@@ -56,7 +53,7 @@ sentiment: -1 (clearly negative about owning the stock) to 1 (clearly positive),
 investment posts; 0 if there are none or they're mixed.
 hype: true if the positive posts read like hype, promotion, paid signals, WhatsApp/Telegram group adverts
 or "guaranteed returns". summary: two sentences on what people are saying and why.
-quotes: up to 3 short phrases copied exactly from the posts, with the post number.
+quotes: up to 3 short phrases copied verbatim from the posts, with the post number.
 Ignore posts that aren't about this company. This is research, not investment advice."""
 
 OPINION_SCHEMA = {
@@ -73,7 +70,6 @@ OPINION_SCHEMA = {
     },
     "required": ["investment_posts", "sentiment", "hype", "summary", "quotes"],
 }
-
 
 
 def _first(item, *keys):
@@ -103,8 +99,6 @@ def query(stock):
     return f'"{name}" (shares OR stock OR NSE OR dividend)'
 
 
-# ---- Sources. Each returns (posts, problem): problem is None if the source worked. ----
-
 SETUP_PROBLEMS = ("not set up", "connect the OpenCLI extension")
 
 
@@ -121,10 +115,9 @@ def _x_date(text):
         return None
 
 
-def from_x(stock, run=subprocess.run, now=None):
-    """Latest X posts naming the stock, through OpenCLI and your logged-in Chrome. Replies and
-    retweets are left out (they're mostly customer-care chatter)."""
-    opencli = shutil.which("opencli")   # full path: on Windows these CLIs are .cmd files
+def from_x(stock, run=subprocess.run, now=None, which=shutil.which):
+    """Latest X posts naming the stock, through OpenCLI and your logged-in Chrome."""
+    opencli = which("opencli")
     if not opencli:
         return [], "X not set up: the `opencli` command isn't on PATH"
     try:
@@ -135,7 +128,7 @@ def from_x(stock, run=subprocess.run, now=None):
         return [], "X search timed out"
     if "BROWSER_CONNECT" in done.stdout + done.stderr:
         return [], "X not available: connect the OpenCLI extension in Chrome"
-    try:   # OpenCLI sometimes exits with an error code yet still prints usable results
+    try:
         items = _items(done.stdout)
     except (ValueError, RuntimeError):
         first_line = (done.stderr or done.stdout).strip().splitlines()[:1]
@@ -150,9 +143,9 @@ def from_x(stock, run=subprocess.run, now=None):
     return posts, None
 
 
-def reddit_posts(run=subprocess.run, now=None):
+def reddit_posts(run=subprocess.run, now=None, which=shutil.which):
     """The last DAYS days of posts from SUBREDDITS, read once per run. Returns (posts, problem)."""
-    opencli = shutil.which("opencli")
+    opencli = which("opencli")
     if not opencli:
         return [], "Reddit not set up: the `opencli` command isn't on PATH"
     cutoff = (now or time.time()) - DAYS * 86400
@@ -190,27 +183,31 @@ def match_posts(posts, stocks):
     return matched
 
 
-# Per-stock sources take a stock; bulk sources are read once and matched by name.
 SOURCES = {"X": from_x}
 BULK_SOURCES = {"Reddit": reddit_posts}
 
 
-# ---- Summarising and scoring ----
-
-def summarise(stock, posts, ask=haiku.ask):
-    """Haiku's read of the posts, with quotes checked against the posts. None if nothing usable."""
+def summarise(stock, posts, ask=None):
+    """Gemini Hydrogen's read of the posts, with verbatim quotes checked against the posts."""
+    ask = ask or llm.for_task("opinion_summary")
     data = {"stock": {"ticker": stock["ticker"], "name": stock["name"]},
             "posts": [{"post": i, "platform": p["platform"], "text": p["text"][:1000]} for i, p in enumerate(posts)]}
     answer = ask(INSTRUCTIONS, data, OPINION_SCHEMA)
-    if answer.get("investment_posts", 0) < MIN_POSTS:   # chatter about the service, not the shares
+    inv_posts = min(len(posts), max(0, int(answer.get("investment_posts", 0))))
+    if inv_posts < MIN_POSTS:
         return None
-    quotes = [{"quote": q["quote"], "url": posts[q["post"]]["url"]} for q in answer["quotes"]
-              if 0 <= q["post"] < len(posts) and q["quote"].strip()
+    quotes = [{"quote": q["quote"], "url": posts[q["post"]]["url"]} for q in answer.get("quotes", [])
+              if 0 <= q.get("post", -1) < len(posts) and (q.get("quote") or "").strip()
               and q["quote"].strip().lower() in posts[q["post"]]["text"].lower()]
-    if not quotes:   # Haiku couldn't point at real words, so don't trust the reading
+    if not quotes:
         return None
-    return {"sentiment": max(-1.0, min(1.0, answer["sentiment"])), "hype": answer["hype"],
-            "summary": answer["summary"], "quotes": quotes}
+    return {
+        "investment_posts": inv_posts,
+        "sentiment": max(-1.0, min(1.0, float(answer["sentiment"]))),
+        "hype": bool(answer["hype"]),
+        "summary": answer["summary"],
+        "quotes": quotes,
+    }
 
 
 def save_posts(db, ticker, posts, today):
@@ -221,12 +218,10 @@ def save_posts(db, ticker, posts, today):
     db.commit()
 
 
-def collect(db, stocks, sources=SOURCES, bulk_sources=BULK_SOURCES, ask=haiku.ask, progress=print,
+def collect(db, stocks, sources=SOURCES, bulk_sources=BULK_SOURCES, ask=None, progress=print,
             refresh=False):
-    """Fetch posts and store them and Haiku's summary for each stock. Returns the problems met, once each.
-
-    A rerun the same day skips stocks already done; with refresh, only stocks whose posts were saved today.
-    """
+    """Fetch posts and store them and Gemini Hydrogen's summary for each stock."""
+    ask = ask or llm.for_task("opinion_summary")
     db.executescript(SCHEMA)
     today = date.today().isoformat()
     problems, broken = [], set()
@@ -239,12 +234,12 @@ def collect(db, stocks, sources=SOURCES, bulk_sources=BULK_SOURCES, ask=haiku.as
             progress(f"  {name}: {len(posts)} recent posts read")
         for ticker, matched in match_posts(posts, stocks).items():
             bulk.setdefault(ticker, []).extend(matched)
-    failures = {}   # consecutive one-off failures per source
+    failures = {}
     done_today = {t for (t,) in db.execute("SELECT ticker FROM opinion_posts WHERE fetched = ?", (today,))}
     if not refresh:
         done_today |= {t for (t,) in db.execute("SELECT ticker FROM opinions WHERE date = ?", (today,))}
     for i, stock in enumerate(stocks, 1):
-        if stock["ticker"] in done_today:   # a rerun picks up where the last one stopped
+        if stock["ticker"] in done_today:
             continue
         posts = list(bulk.get(stock["ticker"], []))
         for name, fetch in sources.items():
@@ -252,10 +247,10 @@ def collect(db, stocks, sources=SOURCES, bulk_sources=BULK_SOURCES, ask=haiku.as
                 continue
             found, problem = fetch(stock)
             if problem and is_passing(problem) and failures.get(name, 0) + 1 < MAX_FAILURES_IN_A_ROW:
-                failures[name] = failures.get(name, 0) + 1   # a timeout: skip this stock, try the next
+                failures[name] = failures.get(name, 0) + 1
                 progress(f"  [{i}/{len(stocks)}] {stock['ticker']}: {name} {problem}, skipped")
             elif problem:
-                broken.add(name)   # not set up, or failing every time: stop asking it this run
+                broken.add(name)
                 problems.append(problem)
             else:
                 failures[name] = 0
@@ -265,8 +260,8 @@ def collect(db, stocks, sources=SOURCES, bulk_sources=BULK_SOURCES, ask=haiku.as
             reading = summarise(stock, posts, ask)
             if reading:
                 db.execute("INSERT OR REPLACE INTO opinions VALUES (?, ?, ?, ?, ?, ?, ?)",
-                           (stock["ticker"], today, len(posts), reading["sentiment"], int(reading["hype"]),
-                            reading["summary"], json.dumps(reading["quotes"])))
+                           (stock["ticker"], today, reading["investment_posts"], reading["sentiment"],
+                            int(reading["hype"]), reading["summary"], json.dumps(reading["quotes"])))
                 db.commit()
         if posts:
             progress(f"  [{i}/{len(stocks)}] {stock['ticker']}: {len(posts)} posts")
@@ -274,16 +269,22 @@ def collect(db, stocks, sources=SOURCES, bulk_sources=BULK_SOURCES, ask=haiku.as
 
 
 def latest(db, today=None):
-    """{ticker: opinion dict} from each stock's most recent reading within DAYS days."""
+    """{ticker: opinion dict} from each stock's most recent reading within DAYS days (up to `today`)."""
     db.executescript(SCHEMA)
-    since = ((today or date.today()) - timedelta(days=DAYS)).isoformat()
+    today = today or date.today()
+    since = (today - timedelta(days=DAYS)).isoformat()
+    until = today.isoformat()
     rows = db.execute("SELECT ticker, date, posts, sentiment, hype, summary, quotes FROM opinions "
-                      "WHERE date >= ? ORDER BY date", (since,)).fetchall()
+                      "WHERE date >= ? AND date <= ? ORDER BY date", (since, until)).fetchall()
     return {t: {"date": d, "posts": n, "sentiment": s, "hype": bool(h), "summary": sm, "quotes": json.loads(q)}
             for t, d, n, s, h, sm, q in rows}
 
 
 def opinion_score(reading):
-    """0-100, 50 neutral. Hype counts half, so a promoted stock can't look loved."""
-    sentiment = reading["sentiment"] * (HYPE_DISCOUNT if reading["hype"] else 1)
+    """0-100, 50 neutral. Hype counts half, and small post counts shrink toward 50."""
+    sentiment = reading["sentiment"] * (HYPE_DISCOUNT if reading["hype"] else 1.0)
+    if "posts" in reading and reading["posts"] is not None:
+        n = max(0, int(reading["posts"]))
+        shrink = n / (n + SHRINKAGE_K)
+        return 50 + 50 * sentiment * shrink
     return 50 + 50 * sentiment

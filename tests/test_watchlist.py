@@ -5,8 +5,12 @@ from nse_ranker.watchlist import load_watchlist, rankable
 
 
 class TestLoadWatchlist(unittest.TestCase):
-    def test_has_all_72_stocks(self):
-        self.assertEqual(len(load_watchlist()), 72)
+    def test_has_all_73_instruments_including_wsab_etf(self):
+        stocks = load_watchlist()
+        self.assertEqual(len(stocks), 73)
+        by_t = {s["ticker"]: s for s in stocks}
+        self.assertEqual(by_t["WSAB"]["ziidi"]["availability"], "confirmed")
+        self.assertEqual(by_t["KCB"]["ziidi"]["availability"], "reported")
 
     def test_every_stock_has_sector_drivers(self):
         for stock in load_watchlist():

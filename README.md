@@ -2,79 +2,65 @@
 
 Live: https://nse-watchlist.netlify.app (updated after each export and deploy)
 
-A personal research tool that ranks my Nairobi Securities Exchange (NSE) watchlist on demand.
+A transparent, open-methodology research tool that ranks Nairobi Securities Exchange (NSE) stocks using public market data, Kenyan financial news, and Gemini AI verification.
 
-> Research tool only. It ranks stocks using public data and news; it is not financial advice.
+> Research tool only. It ranks stocks using public data, formulas, and AI-verified summaries; it is not financial advice. Always check with a CMA-licensed investment adviser before investing.
 
-## What it does (planned)
-1. **Prices**: daily NSE prices for the watchlist.
-2. **News**: scrapes Kenyan newspaper finance pages and general Kenyan news that could move specific stocks.
-3. **Chatter**: uses Agent-Reach plus Claude Haiku (via the `claude` CLI) to summarise what people say, including analysts on X.
-4. **Criteria**: a scoring model built from researched rules for what makes a stock worth buying.
-5. **Rank**: `python -m nse_ranker rank` prints a scored list each time I ask.
+## What it does
+1. **Prices:** historical NSE daily prices (2007–2026 H1 from Mendeley Data CC BY 4.0, with non-exchange weekend sessions quarantined) plus 2026+ daily closes from EODHD and `afx.kwayisi.org`.
+2. **News & Results:** reads Kenyan financial news (Kenyan Wall Street, Capital FM Business, The Standard, and Business Daily headlines) and uses **Gemini Hydrogen** to tag events and extract verified YoY EPS / Profit After Tax (PAT) results with verbatim quote checking.
+3. **Online Opinion (lowest weight, 3%):** summarises anonymized Reddit (`r/nsekenya`, `r/Kenya`, `r/nairobi`) and X investment posts with small-sample shrinkage and a 50% hype discount.
+4. **Scoring Model (v2):** 7 transparent factors with neutral-prior shrinkage (missing factors take 50 instead of inflating remaining weights), empirical-Bayes sector-relative Value, sustainability-adjusted Dividend yield, smoothed 6–1m Momentum, and 12-month calm Risk.
+5. **AI Review & Guardrails:** **Gemini Neon (High)** explains every stock's score and may shift a rank by at most ±5 places (hard-capped in Python) only when verified news gives a concrete catalyst or risk the formula can't see.
+6. **Interactive Web Dashboard & Ziidi Trader Tools:** includes a dedicated **How We Calculate** walkthrough (live per-stock arithmetic trace), **Backtest (2008–2026)** evidence, **Ziidi Trader** availability badges (`WSAB` Banking Index ETF + NSE shares), and an interactive **Ziidi Fee & CBK T-Bill Break-Even Calculator**.
 
-Full plan: [docs/PLAN.md](docs/PLAN.md)
+Full plan: [docs/PLAN.md](docs/PLAN.md) · Backtest results: [docs/BACKTEST.md](docs/BACKTEST.md)
 
 ## Usage
 ```
-python -m nse_ranker watchlist          # the 72 counters and their status
-python -m nse_ranker prices history     # load 2007-2025 daily prices (once, ~2 min)
-python -m nse_ranker prices eodhd       # fill 2026 from EODHD (needs EODHD_API_KEY in .env)
-python -m nse_ranker prices recent      # last ~2 weeks from afx (1 stock a minute)
-python -m nse_ranker prices update      # today's closes, after 15:30 Nairobi time
+python -m nse_ranker watchlist          # the 73 NSE instruments, Ziidi status & ranking eligibility
+python -m nse_ranker prices history     # load 2007-2026 H1 daily prices from Mendeley (CC BY 4.0)
+python -m nse_ranker prices eodhd       # fill recent 2026+ days from EODHD (needs EODHD_API_KEY in .env)
+python -m nse_ranker prices recent      # last ~2 weeks + EPS/DPS from afx (1 stock a minute)
+python -m nse_ranker prices update      # today's closes from afx, after 15:30 Nairobi time
 python -m nse_ranker prices status      # what's stored
 python -m nse_ranker news fetch         # read the news sources in news.toml (run daily)
-python -m nse_ranker news fetch --backfill   # also older pages, last 30 days (first run)
+python -m nse_ranker news fetch --backfill   # also older pages, last 30 days
 python -m nse_ranker news show KCB      # one stock's news; without a ticker, mentions per stock
-python -m nse_ranker news tag           # Haiku reads and tags new articles (rank also does this)
-python -m nse_ranker news results       # results stories from the last 400 days -> EPS growth (quality)
-python -m nse_ranker opinion fetch      # Reddit and X posts per stock, summarised by Haiku (--refresh)
-python -m nse_ranker rank               # ranked list with Haiku's review (--top N, --no-save, --no-ai)
-python -m nse_ranker export --push      # write the dashboard tables and push them to Supabase
-python -m nse_ranker serve              # the dashboard on http://localhost:8000, from the last export
-python -m nse_ranker site --deploy     # rebuild and publish https://nse-watchlist.netlify.app
-python -m nse_ranker backtest           # test momentum and risk on 2008-2026 history
-python -m unittest                      # tests
+python -m nse_ranker news tag           # Gemini Hydrogen reads and tags new articles
+python -m nse_ranker news results       # results stories (last 400 days) -> verified EPS / PAT growth
+python -m nse_ranker opinion fetch      # Reddit and X posts per stock, summarised by Gemini Hydrogen
+python -m nse_ranker rank               # ranked list with Gemini Neon (High) review (--top N, --no-save, --no-ai)
+python -m nse_ranker export             # write ranking, calculations & backtest JSON for the dashboard (--push for Supabase)
+python -m nse_ranker serve              # open the dashboard on http://localhost:8000
+python -m nse_ranker site --deploy      # rebuild and publish https://nse-watchlist.netlify.app
+python -m nse_ranker backtest           # leak-free 2008-2026 backtest + Ziidi hysteresis simulation
+python -m unittest                      # unit & regression tests
 ```
-Prices and articles are stored in `data/nse.sqlite` (not committed). The feeds only hold the last day
-or two of stories, so news builds up from the day you start running `news fetch`.
 
-### Supabase and the dashboard
-The dashboard reads live from the Supabase project **nse-ranker**: `export --push` upserts the ranking,
-prices, analysis, news, articles and posts, and the dashboard shows them the next time it's opened.
-- Needs `SUPABASE_URL` and `SUPABASE_SECRET_KEY` in `.env` (never committed). The secret key stays on this PC.
-- Every table has row-level security on and no public access rules; the dashboard reads through the
-  owner's Supabase connection. Table definitions: `supabase/migrations/`.
-- Posts are stored and shown without usernames or links ("user (Reddit)", "user (X)").
+Prices, articles, and caches are stored in `data/nse.sqlite` (gitignored).
 
-### How Haiku is used
-Haiku runs through the `claude` CLI (`claude -p --model haiku`), with no tools, and replies in checked JSON.
-1. **News tags:** Haiku reads matched articles and tags each one: stock or sector, good or bad, how strong,
-   and an exact quote. Tags whose quote isn't in the article are dropped. Each article is read once.
-   Business Daily and Nation text is never sent (their sites say reference use only).
-2. **Online opinion:** the newest posts in r/nsekenya, r/Kenya and r/nairobi, plus an X search per stock,
-   both through OpenCLI and your logged-in Chrome (keep the OpenCLI extension connected). Haiku counts only
-   posts about the company as an investment, summarises them and flags hype. It's the lowest-weight factor
-   (3 points), and hype counts half.
-3. **Review ("does it make sense to buy?"):** Haiku explains every stock's score and rates the case as
-   strong, mixed or weak. It may move a stock up to 5 places from the formula order. A move must cite news
-   or opinion, since the factor numbers are already in the score, and a move backed only by online opinion
-   is capped at 1 place. Both the formula position and the final position are shown.
+### Gemini AI Routing (Zero Claude Dependency)
+All AI calls run through [nse_ranker/llm.py](nse_ranker/llm.py) using the **`agy` CLI** (Antigravity account, no Claude subscription needed), with an optional direct **Gemini Developer API** fallback when `GEMINI_API_KEY` is set in `.env` or environment variables:
+
+| Task | Default `agy` Model | API Fallback Model | Purpose |
+|---|---|---|---|
+| News tagging | `gemini-4-hydrogen-medium` | `gemini-4-hydrogen` | Tag stock/sector events with verbatim quote verification |
+| Results extraction | `gemini-4-hydrogen-medium` | `gemini-4-hydrogen` | Extract EPS, PAT, ROE & BVPS with exact sign & precision checks |
+| Online opinion | `gemini-4-hydrogen-low` | `gemini-4-hydrogen` | Summarise anonymized Reddit/X investment chatter & flag hype |
+| Final stock review | `gemini-4-neon-high` | `gemini-4-neon` | Write plain-English thesis & check material catalysts (≤ ±5 rank cap) |
+
+Environment overrides:
+- `NSE_AI_BACKEND`: `auto` (default: `agy` CLI, then Gemini API if `GEMINI_API_KEY` is set), `agy`, or `api`.
+- `NSE_GEMINI_MODEL`: override extraction model slug.
+- `NSE_REVIEW_MODEL`: override review model slug.
+
+### Supabase and the Dashboard
+The static site deploys cleanly to Netlify (`python -m nse_ranker site --deploy`) using exported JSON files under `reports/dashboard/` (`ranking.json`, `calculations.json`, `backtest.json`, `prices.json`, `stats.json`, `news.json`, `articles.json`, `posts.json`, `not_ranked.json`, `method.json`, `stocks.json`).
+Optional Supabase sync (`export --push`) needs `SUPABASE_URL` and `SUPABASE_SECRET_KEY` in `.env` (never committed); migrations live in `supabase/migrations/`.
 
 ## Data credits
-- Historical prices 2007-2025: Wanjawa, B., *Kenya Nairobi Securities Exchange (NSE) All Stocks Prices*,
-  Mendeley Data, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Compiled from MyStocks
-  (Synergy Systems Ltd.), licensed by the NSE.
-- 2026 prices: [EODHD](https://eodhd.com/) end-of-day API (free plan). Some days arrive 10x or 100x
-  too high; `sources/eodhd.py` repairs them.
-- Recent prices: [afx.kwayisi.org](https://afx.kwayisi.org/nse/), fetched at most once a minute as its robots.txt asks.
-
-## Roadmap (built in sections, one commit each)
-- [x] 1. Project scaffold
-- [x] 2. Watchlist and stock profiles (what drives each stock)
-- [x] 3. Price data layer
-- [x] 4. Scoring criteria (researched)
-- [x] 5. Ranking command
-- [x] 6. Kenyan news scraper
-- [x] 7. Haiku insight layer (Agent-Reach, Reddit, X)
-- [x] 8. Backtest the score (see docs/BACKTEST.md)
+- Historical prices 2007–2026 H1: Wanjawa, B., *Kenya Nairobi Securities Exchange (NSE) All Stocks Prices*, Mendeley Data (including 2026 H1 DOI `10.17632/hvmhnp7f9r.1`), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- Recent 2026+ prices: [EODHD](https://eodhd.com/) end-of-day API (`sources/eodhd.py` repairs 10×/100× cent slips) and [afx.kwayisi.org](https://afx.kwayisi.org/nse/) (60s crawl delay).
+- Macro benchmark: Central Bank of Kenya (CBK) weekly Treasury Bill auction results.
+- Ziidi Trader execution reference: Safaricom M-PESA Ziidi Trader / Kestrel Capital (EA) Limited.
