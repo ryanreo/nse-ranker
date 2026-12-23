@@ -25,14 +25,16 @@ def build_inputs(db, today=None):
     for stock in watchlist:
         ticker = stock["ticker"]
         # Results in another currency (e.g. Rwandan francs) can't be compared with a KES price.
+        # Same-currency YoY earnings growth (Quality) remains valid without FX conversion.
         foreign = stock.get("reports_in", "KES") != "KES"
-        eps_changes = [] if foreign else store.eps_history(db, ticker)
-        eps, dps = (eps_changes[-1][1], eps_changes[-1][2]) if eps_changes else (None, None)
+        fund = {} if foreign else store.latest_fundamentals(db, ticker)
+        eps, dps = fund.get("eps"), fund.get("dps")
         g_info = growth.get(ticker)
         stocks.append({
             "ticker": ticker, "name": stock["name"], "sector": stock["sector"],
             "rows": store.history(db, ticker, since=since),
-            "eps": eps, "dps": dps, "eps_changes": eps_changes,
+            "eps": eps, "dps": dps, "eps_verified": bool(fund.get("verified")),
+            "eps_changes": [],   # never infer growth from snapshot provider switches; use verified results only
             "eps_growth": g_info[0] if g_info else None,
             "eps_period": g_info[1] if g_info else None,
             "quality_metric": g_info[2] if g_info else None,

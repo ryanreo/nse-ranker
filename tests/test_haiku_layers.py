@@ -135,6 +135,29 @@ class TestOpinion(unittest.TestCase):
                                         which=lambda _: "opencli")
         self.assertEqual((len(posts), problem), (1, None))
 
+    def test_opencli_trailing_update_banner_is_parsed_cleanly(self):
+        listing = json.dumps([{"id": "1", "author": "a", "text": "$KCB shares strong", "url": "u1",
+                               "created_at": "Tue Dec 22 09:00:00 +0000 2026"}]) + \
+                  "\n\n  Update available: v1.8.8 \u2192 v2.2.0\n  Run: npm install -g @jackwener/opencli\n"
+        items = opinion._items(listing)
+        self.assertEqual(len(items), 1)
+        with self.assertRaises(ValueError):
+            opinion._items("<body class='blocked'>html</body>")
+
+    def test_refresh_does_not_skip_stocks_with_existing_fetched_posts(self):
+        db = store.connect(":memory:")
+        db.executescript(opinion.SCHEMA)
+        today = date.today().isoformat()
+        db.execute("INSERT INTO opinion_posts VALUES (?, ?, ?, ?, ?, ?)",
+                   ("SCOM", "X", "2026-10-15", "Old post", "u0", today))
+        db.commit()
+        calls = []
+        def fetch(stock):
+            calls.append(stock["ticker"])
+            return [], None
+        opinion.collect(db, [self.STOCK], sources={"X": fetch}, bulk_sources={}, refresh=True, progress=lambda m: None)
+        self.assertEqual(calls, ["SCOM"])
+
     def test_repeated_timeouts_drop_the_source(self):
         calls = []
         def down(stock):

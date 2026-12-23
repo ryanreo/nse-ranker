@@ -10,7 +10,7 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from statistics import mean, median, pstdev
 
-from . import backtest, insights, llm, scoring, store
+from . import backtest, insights, llm, opinion, scoring, store
 from .ranking import HOLD_PERIODS
 from .watchlist import load_watchlist
 
@@ -320,12 +320,14 @@ def _truncate_clean(text, limit=POST_CHARS):
 
 
 def post_rows(db, today):
-    """Posts from the last 30 days per stock: platform, date and text only (never usernames or links)."""
-    since = (today - timedelta(days=insights.WINDOW_DAYS)).isoformat()
+    """Posts actually posted in the last opinion.DAYS days: platform, date and text only (no usernames/links)."""
+    since = (today - timedelta(days=opinion.DAYS)).isoformat()
+    until = today.isoformat()
     rows = []
     for ticker, platform, posted, text in db.execute(
-            "SELECT ticker, platform, posted, text FROM opinion_posts WHERE fetched >= ? "
-            "ORDER BY ticker, posted DESC", (since,)):
+            "SELECT ticker, platform, posted, text FROM opinion_posts "
+            "WHERE posted IS NOT NULL AND substr(posted, 1, 10) >= ? AND substr(posted, 1, 10) <= ? "
+            "ORDER BY ticker, posted DESC", (since, until)):
         key = hashlib.sha1(f"{ticker}|{platform}|{text}".encode()).hexdigest()[:16]
         rows.append({"id": key, "ticker": ticker, "platform": platform, "posted": posted,
                      "text": _truncate_clean(text, POST_CHARS)})

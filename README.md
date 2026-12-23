@@ -24,6 +24,7 @@ python -m nse_ranker prices eodhd       # fill recent 2026+ days from EODHD (nee
 python -m nse_ranker prices recent      # last ~2 weeks + EPS/DPS from afx (1 stock a minute)
 python -m nse_ranker prices update      # today's closes from afx, after 15:30 Nairobi time
 python -m nse_ranker prices status      # what's stored
+python -m nse_ranker fundamentals fetch # official FY EPS/DPS & YoY growth from AfricanFinancials (non-AI)
 python -m nse_ranker news fetch         # read the news sources in news.toml (run daily)
 python -m nse_ranker news fetch --backfill   # also older pages, last 30 days
 python -m nse_ranker news show KCB      # one stock's news; without a ticker, mentions per stock

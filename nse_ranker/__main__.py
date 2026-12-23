@@ -8,6 +8,7 @@ from datetime import date, timedelta
 
 from . import results as reported_eps
 from . import backtest, export, insights, llm, news, opinion, prices, ranking, review, serve, site, store, supabase
+from .sources import financials
 from .watchlist import load_watchlist, rankable
 
 STALE_AFTER_DAYS = 4   # warn if the newest price is older than this
@@ -219,6 +220,11 @@ def main():
     recent.add_argument("tickers", nargs="*", help="default: every stock that isn't 'out'")
     price_actions.add_parser("status", help="show what's stored")
 
+    fund_cmd = commands.add_parser("fundamentals", help="fetch official NSE issuer EPS, DPS, and results highlights")
+    fund_actions = fund_cmd.add_subparsers(dest="action", required=True)
+    fund_fetch = fund_actions.add_parser("fetch", help="extract verified FY EPS/DPS & YoY growth from AfricanFinancials")
+    fund_fetch.add_argument("tickers", nargs="*", help="default: all rankable stocks")
+
     news_cmd = commands.add_parser("news", help="fetch or read Kenyan news")
     news_actions = news_cmd.add_subparsers(dest="action", required=True)
     fetch = news_actions.add_parser("fetch", help="read every source in news.toml and store new articles")
@@ -262,6 +268,13 @@ def main():
 
     if args.command == "watchlist":
         show_watchlist()
+    elif args.command == "fundamentals":
+        db = store.connect()
+        all_rank = [s for s in load_watchlist() if s["status"] == "rank"]
+        chosen = [s for s in all_rank if s["ticker"] in {t.upper() for t in args.tickers}] if args.tickers else all_rank
+        print(f"Fetching official issuer highlights from AfricanFinancials for {len(chosen)} stocks...")
+        updated, growth = financials.fetch_all(db, chosen, progress=print)
+        print(f"Updated fundamentals for {updated} stocks and stored {growth} verified growth records.")
     elif args.command == "news":
         db = store.connect()
         if args.action == "fetch":

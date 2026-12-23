@@ -51,7 +51,7 @@ ai_use = true
 "weather" = { sectors = ["Agricultural", "Energy and Petroleum"], keywords = ["drought", "rainfall", "long rains", "short rains", "El Nino", "La Nina", "dam levels"] }
 "tourism" = { sectors = ["Commercial and Services"], keywords = ["tourism", "tourist arrivals", "hotel occupancy"] }
 "stock market" = { sectors = ["all"], keywords = ["Nairobi Securities Exchange", "NSE", "NASI", "bourse", "foreign investors", "IPO", "listed companies", "share prices", "dividend payout", "Capital Markets Authority", "CMA"] }
-"banks" = { sectors = ["Banking"], keywords = ["lenders", "Kenyan banks", "banking sector", "banking industry", "commercial banks", "tier one banks", "non-performing loans", "bad loans", "NPLs", "loan book", "Kenya Bankers Association"] }
+"banks" = { sectors = ["Banking"], keywords = ["lenders", "Kenyan banks", "banking sector", "banking industry", "commercial banks", "tier one banks", "non-performing loans", "bad loans", "NPLs", "loan book", "Kenya Bankers Association", "deposit rates", "lending spreads", "credit losses", "capital adequacy", "provisioning", "private-sector credit", "private sector credit"] }
 "insurers" = { sectors = ["Insurance"], keywords = ["insurers", "insurance industry", "insurance sector", "underwriters", "Insurance Regulatory Authority", "IRA", "premiums"] }
 "telecoms" = { sectors = ["Telecommunication"], keywords = ["telcos", "telecoms", "Communications Authority", "mobile money", "data prices", "spectrum"] }
 "energy" = { sectors = ["Energy and Petroleum"], keywords = ["electricity", "power supply", "geothermal", "hydropower", "oil marketers", "fuel subsidy", "power purchase"] }

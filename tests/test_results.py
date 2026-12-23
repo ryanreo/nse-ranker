@@ -31,9 +31,18 @@ class TestNumbers(unittest.TestCase):
 
     def test_negative_eps_sign_must_match_evidence(self):
         self.assertFalse(results.number_in("EPS was 6.80", -6.80))
+        self.assertFalse(results.number_in("Period ended 2026-06-30, EPS was 6.80", -6.80))
         self.assertTrue(results.number_in("a loss per share of KSh 0.85", -0.85))
         self.assertTrue(results.number_in("EPS fell to -1.20", -1.2))
         self.assertTrue(results.number_in("reported (0.85) per share", -0.85))
+
+    def test_yoy_pct_fallback_requires_direction_and_rejects_forecasts(self):
+        self.assertEqual(results.verify_yoy_pct("Net profit rose 18.5% to Sh45.8bn", 18.5, 45.8), 18.5)
+        self.assertEqual(results.verify_yoy_pct("Profit after tax fell 12pc to Sh3.2bn", -12.0, 3.2), -12.0)
+        self.assertIsNone(results.verify_yoy_pct("Profit rose 18.5% to Sh45.8bn", -18.5, 45.8))
+        self.assertIsNone(results.verify_yoy_pct("Profit is expected to rise 18.5% to Sh45.8bn", 18.5, 45.8))
+        self.assertIsNone(results.verify_yoy_pct("Margin increased 2.5 percentage points to 18.5%", 2.5, 18.5))
+        self.assertIsNone(results.verify_yoy_pct("Net loss widened 15% to Sh2.0bn", -15.0, -2.0))
 
 
 class TestCheck(unittest.TestCase):
@@ -79,13 +88,34 @@ class TestGrowth(unittest.TestCase):
         db = store.connect(":memory:")
         db.executescript(results.SCHEMA)
         db.execute(
-            "INSERT INTO reported_financials VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            ("EQTY", "H1 2026", "pat", "2026-06-30", 35.0, 28.0, "KES_B", "q", "u1", "2026-08-18T00:00:00+00:00"),
+            "INSERT INTO reported_financials "
+            "(ticker, period, metric, period_end, value, prior_val, unit, quote, url, published, yoy_pct, growth_method) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            ("EQTY", "H1 2026", "pat", "2026-06-30", 35.0, 28.0, "KES_B", "q", "u1", "2026-08-18T00:00:00+00:00", None, "raw_pair"),
         )
         growth = results.latest_growth(db, today=date(2026, 10, 28), include_metric=True)
         self.assertAlmostEqual(growth["EQTY"][0], 0.25)
         self.assertEqual(growth["EQTY"][1], "H1 2026")
         self.assertEqual(growth["EQTY"][2], "PAT")
+
+    def test_verified_newer_period_beats_legacy_snapshot_ratio(self):
+        db = store.connect(":memory:")
+        db.executescript(results.SCHEMA)
+        db.execute(
+            "INSERT INTO reported_eps VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            ("KCB", "FY2025", None, 1.10, 1.0, "Hydrated from netlify snapshot", "netlify:snapshot", "2026-11-04"),
+        )
+        db.execute(
+            "INSERT INTO reported_financials "
+            "(ticker, period, metric, period_end, value, prior_val, unit, quote, url, published, yoy_pct, growth_method) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            ("KCB", "9M 2026", "pat", "2026-09-30", 52.0, 40.0, "KES_B", "Net profit rose to Sh52bn from Sh40bn",
+             "https://kenyanwallstreet.com/kcb-9m-2026", "2026-11-28", None, "raw_pair"),
+        )
+        growth = results.latest_growth(db, today=date(2026, 12, 23), include_metric=True)
+        self.assertAlmostEqual(growth["KCB"][0], 0.30)
+        self.assertEqual(growth["KCB"][1], "9M 2026")
+        self.assertEqual(growth["KCB"][2], "PAT")
 
     def test_period_labels(self):
         self.assertEqual(results.period_key("H1 2026"), ("H1", 2026))

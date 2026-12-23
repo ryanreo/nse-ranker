@@ -57,7 +57,7 @@ note = "Listed in published Ziidi Trader NSE catalogue (min 1 share via M-PESA /
 [[stock]]
 ticker = "COOP"
 name = "Co-operative Bank"
-aliases = ["Co-op Bank", "Co-operative Bank", "Cooperative Bank", "Co-op", "COOP", "Coop Bank"]
+aliases = ["Co-op Bank", "Co-operative Bank", "Cooperative Bank", "Co-op", "Coop", "COOP", "Coop Bank"]
 sector = "Banking"
 type = "share"
 currency = "KES"
@@ -111,7 +111,7 @@ note = "Confirm live availability in the M-PESA Ziidi Trader app"
 [[stock]]
 ticker = "HFCB"
 name = "HFCB Group (formerly HF Group)"
-aliases = ["HFCB", "HF Group", "Housing Finance", "HF", "HFC"]
+aliases = ["HFCB", "HF Group", "Housing Finance", "HFC", "HFCB Group"]
 sector = "Banking"
 type = "share"
 currency = "KES"
@@ -138,7 +138,7 @@ note = "Confirm live availability in the M-PESA Ziidi Trader app"
 [[stock]]
 ticker = "IMH"
 name = "I&M Holdings"
-aliases = ["I&M", "I&M Bank", "I&M Group", "IMH"]
+aliases = ["I&M", "I & M", "I&M Bank", "I and M Bank", "I&M Group", "I&M Holdings", "IMH"]
 sector = "Banking"
 type = "share"
 currency = "KES"
@@ -164,7 +164,7 @@ note = "Listed in published Ziidi Trader NSE catalogue (min 1 share via M-PESA /
 [[stock]]
 ticker = "NCBA"
 name = "NCBA Group"
-aliases = ["NCBA", "NCBA Bank", "Nedbank"]
+aliases = ["NCBA", "NCBA Bank", "NCBA Group"]
 sector = "Banking"
 type = "share"
 currency = "KES"
@@ -190,7 +190,7 @@ note = "Listed in published Ziidi Trader NSE catalogue (min 1 share via M-PESA /
 [[stock]]
 ticker = "SCBK"
 name = "Standard Chartered Kenya"
-aliases = ["Standard Chartered", "StanChart", "StanChart Kenya", "SCBK"]
+aliases = ["Standard Chartered", "StanChart", "Stanchart", "StanChart Kenya", "Standard Chartered Kenya", "SCBK"]
 sector = "Banking"
 type = "share"
 currency = "KES"

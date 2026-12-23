@@ -49,8 +49,11 @@ MIN_RISK_DAYS = 60            # newer listings still score once they have ~3 mon
 SECTOR_SHRINK_K = 5.0         # empirical-Bayes shrinkage prior strength for sector medians
 MIN_SECTOR_PEERS = 3          # legacy constant kept for compatibility/reference
 
-# Sanity ceilings: above these, figures are almost certainly a currency/unit error, not a bargain.
-MAX_EARNINGS_YIELD = 0.50     # P/E under 2
+# Sanity ceilings: above these, unverified figures are almost certainly a currency/unit error.
+# Officially corroborated filings (verified=True, e.g. KPLC FY2026 KES 12.81 / 20.50 = 62.5%)
+# are allowed up to MAX_VERIFIED_EARNINGS_YIELD and flagged in the value trace.
+MAX_EARNINGS_YIELD = 0.50     # P/E under 2 (unverified feeds)
+MAX_VERIFIED_EARNINGS_YIELD = 1.00
 MAX_DIVIDEND_YIELD = 0.25
 
 
@@ -153,9 +156,14 @@ def volatility(rows):
     return volatility_detail(rows)[0]
 
 
-def earnings_yield(eps, price):
-    """EPS / price: the inverse of P/E, so it still works for loss-makers (goes negative)."""
-    if eps is None or not price or price <= 0 or eps / price > MAX_EARNINGS_YIELD:
+def earnings_yield(eps, price, verified=False):
+    """EPS / price: the inverse of P/E, so it still works for loss-makers (goes negative).
+
+    Unverified feeds reject earnings yields > 50% (blocks currency/unit slips like RWF/KES).
+    Corroborated issuer disclosures (verified=True) are permitted up to 100% (e.g. KPLC P/E ~1.6x).
+    """
+    ceiling = MAX_VERIFIED_EARNINGS_YIELD if verified else MAX_EARNINGS_YIELD
+    if eps is None or not price or price <= 0 or eps / price > ceiling:
         return None
     return eps / price
 
@@ -163,21 +171,31 @@ def earnings_yield(eps, price):
 def covered_yield_detail(eps, dps, price):
     """Sustainability-adjusted dividend yield plus payout diagnostic trace.
 
+    - Verified zero dividend (dps == 0): 0.0 even when EPS is unavailable (sustainable yield is 0%).
+    - Unknown dividend (dps is None): None (defaults to neutral 50 rather than penalizing missing data).
     - Payout <= 80%: full credit for dividend yield (cover multiplier = 1.0).
     - Payout 80%-100%: smoothly scaled by eps / (1.25 * dps) to reward dividend buffer.
     - Payout > 100%: additional penalty 1 / (1 + (payout - 1)) to filter NSE dividend traps.
     - Loss-makers (eps <= 0): 0.0 (unearned dividend).
     """
-    if eps is None or dps is None or not price or price <= 0:
+    if dps is None or not price or price <= 0 or dps < 0:
         return None, {}
-    if dps < 0:
+    if dps == 0:
+        return 0.0, {
+            "raw_yield": 0.0,
+            "payout_ratio": 0.0 if (eps is not None and eps > 0) else None,
+            "cover_multiplier": 1.0,
+            "sustainable_yield": 0.0,
+            "verified_zero": True,
+        }
+    if eps is None:
         return None, {}
     raw_yield = dps / price
-    if eps <= 0 or dps == 0:
+    if eps <= 0:
         return 0.0, {
             "raw_yield": round(raw_yield, 5),
-            "payout_ratio": None if eps <= 0 else 0.0,
-            "cover_multiplier": 0.0 if dps > 0 else 1.0,
+            "payout_ratio": None,
+            "cover_multiplier": 0.0,
             "sustainable_yield": 0.0,
         }
     payout = dps / eps
@@ -314,7 +332,7 @@ def score_all(stocks):
         }
         mom_raw[t], mom_meta[t] = momentum_detail(s["rows"])
         risk_raw[t], risk_meta[t] = volatility_detail(s["rows"])
-        val_raw[t] = earnings_yield(s.get("eps"), p)
+        val_raw[t] = earnings_yield(s.get("eps"), p, verified=bool(s.get("eps_verified")))
         div_raw[t], div_meta[t] = covered_yield_detail(s.get("eps"), s.get("dps"), p)
         qual_raw[t] = s["eps_growth"] if s.get("eps_growth") is not None else eps_growth(s.get("eps_changes", []))
         news_raw[t] = s.get("news")
@@ -395,6 +413,8 @@ def score_all(stocks):
                     "eps": stock.get("eps"),
                     "price": price[ticker],
                     "pe": round(1 / val_raw[ticker], 2) if val_raw[ticker] and val_raw[ticker] > 0 else None,
+                    "exceptional_ey": bool(val_raw[ticker] is not None and val_raw[ticker] > MAX_EARNINGS_YIELD),
+                    "verified_filing": bool(stock.get("eps_verified")),
                 }
             elif name == "dividend":
                 entry["meta"] = {

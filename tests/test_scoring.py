@@ -67,6 +67,13 @@ class TestFactors(unittest.TestCase):
     def test_impossible_yields_are_treated_as_bad_data(self):
         self.assertIsNone(scoring.earnings_yield(120, 59))                  # BKG: EPS in RWF, price in KES
         self.assertIsNone(scoring.covered_yield(eps=120, dps=53, price=59))
+        # Official corroborated FY2026 KPLC (KES 12.81 / 20.50 = 62.5%) passes when verified=True
+        self.assertIsNone(scoring.earnings_yield(12.81, 20.50, verified=False))
+        self.assertAlmostEqual(scoring.earnings_yield(12.81, 20.50, verified=True), 12.81 / 20.50)
+
+    def test_verified_zero_dividend_scores_zero_even_without_eps(self):
+        self.assertEqual(scoring.covered_yield(eps=None, dps=0.0, price=20.0), 0.0)
+        self.assertIsNone(scoring.covered_yield(eps=None, dps=None, price=20.0))
 
     def test_eps_growth_needs_two_different_results(self):
         self.assertIsNone(scoring.eps_growth([("2026-10-28", 2.0, 1.0)]))

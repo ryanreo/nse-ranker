@@ -6,6 +6,7 @@
 If a source isn't set up, it's skipped and the run says so.
 """
 import json
+import re
 import shutil
 import subprocess
 import time
@@ -83,20 +84,41 @@ def _first(item, *keys):
     return ""
 
 
+_UPDATE_BANNER = re.compile(
+    r"Update available:\s*v[\d.]+\s*(?:->|→)\s*v[\d.]+(?:\s+Run:\s+npm\s+install[^\n]*)?",
+    re.I,
+)
+
+
 def _items(output):
-    """CLI JSON can be a list, or {"data": [...]} / {"items": [...]}."""
-    data = json.loads(output)
+    """CLI JSON can be a list, or {"data": [...]} / {"items": [...]}.
+
+    Tolerates OpenCLI's trailing 'Update available' notice after the JSON payload while
+    strictly rejecting HTML responses or unexpected trailing content.
+    """
+    s = (output or "").lstrip("\ufeff \t\r\n")
+    if not s or s[0] not in "[{":
+        raise ValueError("Expected JSON output from OpenCLI")
+    data, end = json.JSONDecoder().raw_decode(s)
+    tail = s[end:].strip()
+    if tail and not _UPDATE_BANNER.fullmatch(tail):
+        raise ValueError(f"Unexpected trailing OpenCLI output: {tail[:80]}")
     if isinstance(data, dict):
         if data.get("ok") is False:
             raise RuntimeError((data.get("error") or {}).get("message", "failed"))
         data = data.get("data") or data.get("items") or data.get("results") or []
-    return data if isinstance(data, list) else []
+    return [item for item in data if isinstance(item, dict)] if isinstance(data, list) else []
 
 
 def query(stock):
-    """Search words: the stock's main name plus words that keep it about the shares."""
+    """Search words: company alias + cashtag + NSE/investment keywords to keep posts relevant."""
     name = (stock.get("aliases") or [stock["name"]])[0]
-    return f'"{name}" (shares OR stock OR NSE OR dividend)'
+    ticker = (stock.get("ticker") or "").strip().upper()
+    terms = [f'"{name}"']
+    if ticker and ticker.isalpha() and len(ticker) >= 2:
+        terms.append(f"${ticker}")
+    who = f"({' OR '.join(terms)})" if len(terms) > 1 else terms[0]
+    return f"{who} (NSE OR #NSEKenya OR shares OR stock OR dividend OR earnings)"
 
 
 SETUP_PROBLEMS = ("not set up", "connect the OpenCLI extension")
@@ -183,8 +205,71 @@ def match_posts(posts, stocks):
     return matched
 
 
-SOURCES = {"X": from_x}
-BULK_SOURCES = {"Reddit": reddit_posts}
+X_BULK_DELAY = 8.0      # seconds between bulk X searches to respect X search limits
+X_BULK_LIMIT = 35       # tweets per bulk query
+X_BULK_GROUPS = [
+    '(KCB OR EQTY OR "Equity Bank" OR COOP OR "Co-op Bank" OR NCBA) (NSE OR shares OR stock OR dividend)',
+    '(DTK OR DTB OR "I&M" OR IMH OR Stanbic OR SBIC OR StanChart OR SCBK OR ABSA OR HFCB OR "Family Bank") (NSE OR shares OR dividend)',
+    '(Safaricom OR SCOM OR KenGen OR KEGN OR "Kenya Power" OR KPLC OR KPC OR "Kenya Pipeline" OR TotalEnergies) (NSE OR shares OR dividend)',
+    '(EABL OR BAT OR Carbacid OR CARB OR BOC OR Unga OR Centum OR CTUM OR Kakuzi OR Kapchorua OR Williamson OR Sasini) (NSE OR shares OR dividend)',
+    '(Jubilee OR Britam OR CIC OR "Kenya Re" OR KNRE OR Liberty OR Sanlam OR "Kenya Airways" OR KQ OR "Nation Media" OR NMG OR Portland) (NSE OR shares OR dividend)',
+    '(#NSEKenya OR "NSE stocks" OR "Ziidi Trader" OR "Nairobi Securities Exchange") (shares OR dividend OR stock)',
+]
+
+
+def x_bulk_posts(run=subprocess.run, now=None, which=shutil.which, delay=X_BULK_DELAY):
+    """Fetch recent Kenyan NSE tweets in a few bulk searches (avoids 52x per-ticker rate limits)."""
+    opencli = which("opencli")
+    if not opencli:
+        return [], "X not set up: the `opencli` command isn't on PATH"
+    ref_now = now or datetime.now(timezone.utc)
+    cutoff = ref_now - timedelta(days=DAYS)
+    since_str = cutoff.date().isoformat()
+    posts, seen_urls, failures = [], set(), 0
+    last_err = None
+    for idx, base_q in enumerate(X_BULK_GROUPS):
+        if idx > 0 and delay > 0:
+            time.sleep(delay)
+        q = f"{base_q} since:{since_str}"
+        try:
+            done = run(
+                [opencli, "twitter", "search", q, "--product", "top", "--exclude", "replies",
+                 "--limit", str(X_BULK_LIMIT), "-f", "json"],
+                capture_output=True, text=True, encoding="utf-8", timeout=90,
+            )
+        except subprocess.TimeoutExpired:
+            failures += 1
+            last_err = "X bulk search timed out"
+            if failures >= MAX_FAILURES_IN_A_ROW:
+                break
+            continue
+        if "BROWSER_CONNECT" in done.stdout + done.stderr:
+            return posts, "X not available: connect the OpenCLI extension in Chrome"
+        try:
+            items = _items(done.stdout)
+        except (ValueError, RuntimeError):
+            failures += 1
+            first_line = (done.stderr or done.stdout).strip().splitlines()[:1]
+            last_err = f"X bulk search failed (exit {done.returncode}): {first_line[0][:100] if first_line else 'no output'}"
+            if failures >= MAX_FAILURES_IN_A_ROW:
+                break
+            continue
+        failures = 0
+        for item in items:
+            text, posted = _first(item, "text"), _x_date(item.get("created_at"))
+            url = _first(item, "url")
+            if url and url in seen_urls:
+                continue
+            if text and (posted is None or posted >= cutoff):
+                if url:
+                    seen_urls.add(url)
+                posts.append({"platform": "X", "author": _first(item, "author"), "text": text,
+                              "url": url, "posted": posted.date().isoformat() if posted else None})
+    return posts, (last_err if not posts and last_err else None)
+
+
+SOURCES = {}
+BULK_SOURCES = {"Reddit": reddit_posts, "X": x_bulk_posts}
 
 
 def summarise(stock, posts, ask=None):
@@ -235,9 +320,10 @@ def collect(db, stocks, sources=SOURCES, bulk_sources=BULK_SOURCES, ask=None, pr
         for ticker, matched in match_posts(posts, stocks).items():
             bulk.setdefault(ticker, []).extend(matched)
     failures = {}
-    done_today = {t for (t,) in db.execute("SELECT ticker FROM opinion_posts WHERE fetched = ?", (today,))}
-    if not refresh:
-        done_today |= {t for (t,) in db.execute("SELECT ticker FROM opinions WHERE date = ?", (today,))}
+    if refresh:
+        done_today = set()
+    else:
+        done_today = {t for (t,) in db.execute("SELECT ticker FROM opinions WHERE date = ?", (today,))}
     for i, stock in enumerate(stocks, 1):
         if stock["ticker"] in done_today:
             continue
@@ -255,6 +341,14 @@ def collect(db, stocks, sources=SOURCES, bulk_sources=BULK_SOURCES, ask=None, pr
             else:
                 failures[name] = 0
             posts += found
+        # Deduplicate posts by (platform, url or normalized text) before storage & summarization
+        deduped, seen_keys = [], set()
+        for p in posts:
+            key = (p.get("platform"), (p.get("url") or "").strip() or re.sub(r"\s+", " ", (p.get("text") or "")).strip().lower()[:140])
+            if key not in seen_keys:
+                seen_keys.add(key)
+                deduped.append(p)
+        posts = deduped
         save_posts(db, stock["ticker"], posts, today)
         if len(posts) >= MIN_POSTS:
             reading = summarise(stock, posts, ask)
