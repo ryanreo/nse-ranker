@@ -119,3 +119,11 @@ The project is useful from section 5 on (prices and formulas only). Sections 6-8
 - Python packages: `requests`, `beautifulsoup4`, `pandas` (not installed yet). The watchlist uses TOML, which
   Python 3.11 reads with the built-in `tomllib`.
 - Git: public GitHub repo; each section is committed and pushed as it's finished.
+
+---
+
+## v2 Upgrade (Dec 2026 — Joint Neon + GPT-6.3 Astra Audit)
+- **AI migration (zero Claude):** Replaced `claude -p --model haiku` (`haiku.py`) with [nse_ranker/llm.py](../nse_ranker/llm.py), routing extraction (`news_tagging`, `results_extraction`, `opinion_summary`) to **Gemini Hydrogen** and final stock review (`review.py`) to **Gemini Neon (High)** via the `agy` CLI (plus optional `GEMINI_API_KEY` REST fallback).
+- **Scoring & data integrity:** Neutral-prior shrinkage (missing factors take 50 instead of rescaling weights), 5-day geometric smoothed 6–1m momentum, 12-month calm risk, empirical-Bayes leave-one-out sector value, payout-sustainability dividend yield, EPS + verified PAT quality extraction, 5-day news event deduplication, and strict ±5 actual rank-displacement capping.
+- **Backtest & Ziidi Trader:** Added Mendeley 2026 H1 (`hvmhnp7f9r`), quarantined corrupted weekend rows (Saturday 9 May 2015), fixed future-selection bias by freezing formation ranks before forward lookup, enforced next-day positive-volume fills, added Ziidi Trader stepped fees (~1.48% + KES 2/10k per side), rank-buffer hysteresis simulation, and Ziidi availability badges (including `WSAB` Banking Index ETF).
+- **Dashboard transparency:** Added full-precision `calculations.json` + `backtest.json` exports and dedicated **How We Calculate**, **Backtest (2008–2026)**, and **Data & Ziidi Guide** views.

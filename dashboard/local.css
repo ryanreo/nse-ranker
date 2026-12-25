@@ -1,24 +1,30 @@
-/* Theme for running dashboard/index.html on localhost: the colour, type and spacing tokens the online
-   dashboard provides. Light by default, dark when the system prefers it. */
+/* Theme for NSE Watchlist (static Netlify & localhost). Light by default, dark when the system prefers it. */
 :root {
-  --color-fg: #1d2127;
-  --color-fg-muted: #626a75;
-  --color-bg: #f2f3f1;
+  --color-fg: #181c22;
+  --color-fg-muted: #5b6470;
+  --color-bg: #f3f4f1;
   --color-panel: #ffffff;
-  --color-border-line: #dfe1dc;
-  --color-ok: #2f7d47;
-  --color-warn: #a86a12;
-  --color-bad: #b23b3b;
-  --cds-chart-muted: #b9bec6;
+  --color-surface-2: #f8f9f7;
+  --color-border-line: #dde0da;
+  --color-accent: #1d5b4c;
+  --color-accent-soft: rgba(29, 91, 76, 0.10);
+  --color-ok: #247542;
+  --color-ok-soft: rgba(36, 117, 66, 0.11);
+  --color-warn: #9f630d;
+  --color-warn-soft: rgba(159, 99, 13, 0.12);
+  --color-bad: #b03636;
+  --color-bad-soft: rgba(176, 54, 54, 0.11);
+  --cds-chart-muted: #b5bcc5;
   --cds-chart-grid: #e8eae6;
   --cds-chart-axis: #b9bec6;
   --cds-chart-reference: #8a919b;
   --cds-surface-popover: #ffffff;
-  --cds-border: #dfe1dc;
-  --cds-shadow-popover: 0 4px 16px rgba(20, 24, 30, 0.12);
-  --cds-text-secondary: #626a75;
-  --font-anthropic-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
-  --font-anthropic-serif: "Source Serif 4", "Georgia", "Times New Roman", serif;
+  --cds-border: #dde0da;
+  --cds-shadow-popover: 0 6px 20px rgba(20, 24, 30, 0.12);
+  --cds-text-secondary: #5b6470;
+  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-serif: "Source Serif 4", "Georgia", "Times New Roman", serif;
+  --font-mono: ui-monospace, "Cascadia Mono", "Consolas", monospace;
   --cds-font-size-caption: 0.8125rem;
   --cds-font-size-body: 0.9375rem;
   --cds-font-size-heading: 1.125rem;
@@ -28,39 +34,54 @@
   --cds-gap-sm: 0.5rem;
   --cds-gap-md: 1rem;
   --cds-gap-lg: 1.5rem;
-  --cds-pad-xs: 0.25rem;
-  --cds-pad-sm: 0.5rem;
-  --cds-pad-md: 0.75rem;
+  --cds-pad-xs: 0.3rem;
+  --cds-pad-sm: 0.55rem;
+  --cds-pad-md: 0.85rem;
   --cds-pad-lg: 1.25rem;
-  --cds-radius: 6px;
-  --cds-dur-slow: 300ms;
+  --cds-radius: 8px;
+  --cds-dur-slow: 260ms;
   --cds-ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --color-fg: #e8eaed;
-    --color-fg-muted: #9aa1ab;
-    --color-bg: #15171a;
-    --color-panel: #1e2125;
-    --color-border-line: #30343a;
-    --color-ok: #6cc28a;
-    --color-warn: #e0a84a;
-    --color-bad: #ef7f7f;
-    --cds-chart-muted: #4a5058;
-    --cds-chart-grid: #2a2e33;
-    --cds-chart-axis: #4a5058;
+    --color-fg: #ebedf0;
+    --color-fg-muted: #98a0ac;
+    --color-bg: #121417;
+    --color-panel: #1b1e23;
+    --color-surface-2: #22262c;
+    --color-border-line: #2d323a;
+    --color-accent: #52c49c;
+    --color-accent-soft: rgba(82, 196, 156, 0.14);
+    --color-ok: #66c788;
+    --color-ok-soft: rgba(102, 199, 136, 0.14);
+    --color-warn: #e5ad4d;
+    --color-warn-soft: rgba(229, 173, 77, 0.15);
+    --color-bad: #f07e7e;
+    --color-bad-soft: rgba(240, 126, 126, 0.14);
+    --cds-chart-muted: #4b525c;
+    --cds-chart-grid: #272b31;
+    --cds-chart-axis: #4b525c;
     --cds-chart-reference: #7d848e;
-    --cds-surface-popover: #262a2f;
-    --cds-border: #30343a;
-    --cds-shadow-popover: 0 4px 16px rgba(0, 0, 0, 0.5);
-    --cds-text-secondary: #9aa1ab;
+    --cds-surface-popover: #252930;
+    --cds-border: #323740;
+    --cds-shadow-popover: 0 8px 24px rgba(0, 0, 0, 0.55);
+    --cds-text-secondary: #98a0ac;
     color-scheme: dark;
   }
 }
-[hidden] { display: none !important; }   /* the online dashboard has this rule built in */
-html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-family: var(--font-anthropic-sans); font-size: 15px; }
-#dash-root { max-width: 96rem; margin-inline: auto; padding: 1.5rem max(16px, 2vw) 3rem; }
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-fg);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+#dash-root { max-width: 98rem; margin-inline: auto; padding: 1.25rem max(16px, 2.2vw) 3.5rem; }
 #local-status { color: var(--color-bad); font-size: var(--cds-font-size-caption); margin: 0 0 1rem; }
 #local-status:empty { display: none; }
 a { color: inherit; }

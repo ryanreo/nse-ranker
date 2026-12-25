@@ -5,8 +5,8 @@ from datetime import date, timedelta
 from . import insights, opinion, results, scoring, store
 from .watchlist import load_watchlist
 
-HISTORY_DAYS = 400   # enough calendar days for 6-month momentum plus a margin
-NEWS_PER_STOCK = 6   # news tags shown to Haiku per stock in the review
+HISTORY_DAYS = 420   # enough calendar days for 12-month volatility (252 sessions) plus margin
+NEWS_PER_STOCK = 6   # news tags shown to Gemini Neon (High) per stock in the review
 
 
 def build_inputs(db, today=None):
@@ -20,22 +20,27 @@ def build_inputs(db, today=None):
     tags = insights.recent_tags(db, today)
     news = insights.news_scores(tags, watchlist, today)
     readings = opinion.latest(db, today)
-    growth = results.latest_growth(db, today)   # {ticker: (EPS growth, period)} from results news
+    growth = results.latest_growth(db, today, include_metric=True)
     stocks, tags_by_ticker = [], {}
     for stock in watchlist:
         ticker = stock["ticker"]
         # Results in another currency (e.g. Rwandan francs) can't be compared with a KES price.
+        # Same-currency YoY earnings growth (Quality) remains valid without FX conversion.
         foreign = stock.get("reports_in", "KES") != "KES"
-        eps_changes = [] if foreign else store.eps_history(db, ticker)
-        eps, dps = (eps_changes[-1][1], eps_changes[-1][2]) if eps_changes else (None, None)
+        fund = {} if foreign else store.latest_fundamentals(db, ticker)
+        eps, dps = fund.get("eps"), fund.get("dps")
+        g_info = growth.get(ticker)
         stocks.append({
             "ticker": ticker, "name": stock["name"], "sector": stock["sector"],
             "rows": store.history(db, ticker, since=since),
-            "eps": eps, "dps": dps, "eps_changes": eps_changes,
-            "eps_growth": growth[ticker][0] if ticker in growth else None,
-            "eps_period": growth[ticker][1] if ticker in growth else None,
+            "eps": eps, "dps": dps, "eps_verified": bool(fund.get("verified")),
+            "eps_changes": [],   # never infer growth from snapshot provider switches; use verified results only
+            "eps_growth": g_info[0] if g_info else None,
+            "eps_period": g_info[1] if g_info else None,
+            "quality_metric": g_info[2] if g_info else None,
             "news": news.get(ticker),
             "opinion": opinion.opinion_score(readings[ticker]) if ticker in readings else None,
+            "ziidi": stock.get("ziidi") or {},
         })
         direct = [t for t in tags if t["ticker"] == ticker]
         sector = [t for t in tags if t["ticker"] is None and t["sector"] == stock["sector"]]
@@ -43,22 +48,22 @@ def build_inputs(db, today=None):
     return [s for s in stocks if s["rows"]], tags_by_ticker, readings
 
 
-def describe(name, raw, good):
+def describe(name, raw, good, quality_metric="EPS"):
     """One factor in plain words. `good` says whether it's a strength or a weakness."""
     if name == "momentum":
-        return f"price {raw:+.0%} over 6 months"
+        return f"price {raw:+.0%} over 6-to-1 months"
     if name == "value":
         if raw <= 0:
             return "loss-making"
         return f"P/E {1 / raw:.1f}, {'cheap' if good else 'expensive'} for its sector"
     if name == "dividend":
         if not raw:
-            return "no dividend covered by earnings"
-        return f"dividend yield {raw:.1%}, covered by earnings" if good else f"dividend yield only {raw:.1%}"
+            return "no sustainable dividend covered by earnings"
+        return f"sustainable dividend yield {raw:.1%}" if good else f"sustainable dividend yield only {raw:.1%}"
     if name == "quality":
-        return f"EPS {raw:+.0%} at the latest results"
+        return f"{quality_metric or 'EPS'} {raw:+.0%} at the latest results"
     if name == "risk":
-        return f"{'calm' if good else 'jumpy'} price (typical daily move {raw:.1%})"
+        return f"{'calm' if good else 'jumpy'} price over 12 months (typical daily move {raw:.1%})"
     if name == "news":
         return f"recent news {'positive' if good else 'negative'}"
     if name == "opinion":
@@ -72,12 +77,14 @@ def reasons(result):
     picks = [(name, True) for s, name in reversed(scored[-2:]) if s >= 60]
     if scored and scored[0][0] <= 40 and scored[0][1] not in [name for name, _ in picks]:
         picks.append((scored[0][1], False))
-    return [("+ " if good else "- ") + describe(name, result["raw"][name], good) for name, good in picks]
+    metric = result.get("quality_metric") or "EPS"
+    return [("+ " if good else "- ") + describe(name, result["raw"][name], good, quality_metric=metric)
+            for name, good in picks]
 
 
-# Each factor tends to pay off over a different time span (docs/RESEARCH.md, R1):
-# the backtest found momentum on the NSE only pays over 6-12 months (docs/BACKTEST.md);
-# cheapness and dividends take a year or more; earnings growth and calm prices sit in between.
+# Each factor tends to pay off over a different time span (docs/RESEARCH.md, R1 & docs/BACKTEST.md):
+# momentum, earnings growth and calm prices tend to play out over 6-12 months;
+# cheapness and dividends work over 12+ months (covering at least one full dividend cycle).
 HOLD_PERIODS = {
     "momentum": "6-12 months",
     "quality": "6-12 months",
@@ -88,11 +95,7 @@ HOLD_PERIODS = {
 
 
 def hold_time(result):
-    """Suggested holding period: the span of the factors that add the most to this stock's score.
-
-    Each factor's share is its weight times its score. Factors are grouped by span, and the
-    biggest group wins. News and online opinion don't set a hold time.
-    """
+    """Suggested holding period: the span of the factors that add the most to this stock's score."""
     shares = {}
     for name, score in result["factors"].items():
         if score is not None and name in HOLD_PERIODS:
@@ -104,17 +107,20 @@ def hold_time(result):
 def rank(db, today=None):
     """Score every "rank" stock. Returns (results best first, news tags by ticker, opinion readings)."""
     inputs, tags_by_ticker, readings = build_inputs(db, today)
-    results = scoring.score_all(inputs)
+    results_list = scoring.score_all(inputs)
     by_ticker = {s["ticker"]: s for s in inputs}
-    for result in results:
+    for result in results_list:
         stock = by_ticker[result["ticker"]]
         result["name"] = stock["name"]
+        result["sector"] = stock["sector"]
         result["price"] = stock["rows"][-1][1]
         result["price_date"] = stock["rows"][-1][0]
+        result["eps_period"] = stock.get("eps_period")
+        result["quality_metric"] = stock.get("quality_metric") or ("EPS" if result["raw"].get("quality") is not None else None)
+        result["ziidi"] = stock.get("ziidi") or {}
         result["reasons"] = reasons(result) if result["score"] is not None else []
         result["hold"] = hold_time(result) if result["score"] is not None else None
-        result["eps_period"] = stock.get("eps_period")
-    return results, tags_by_ticker, readings
+    return results_list, tags_by_ticker, readings
 
 
 def _runs_table(db):
@@ -123,17 +129,14 @@ def _runs_table(db):
         factors TEXT, excluded TEXT, PRIMARY KEY (run_date, ticker))""")
 
 
-def save_run(db, results, run_date=None):
-    """Keep every ranking so later runs can be compared and the score backtested.
-
-    `results` should be in the order shown (after any Haiku moves); that order is what's saved.
-    """
+def save_run(db, results_list, run_date=None):
+    """Keep every ranking so later runs can be compared and the score backtested."""
     run_date = run_date or date.today().isoformat()
     _runs_table(db)
     db.executemany(
         "INSERT OR REPLACE INTO rank_runs VALUES (?, ?, ?, ?, ?, ?)",
         [(run_date, r["ticker"], i if r["score"] is not None else None, r["score"],
-          json.dumps(r["factors"]), r["excluded"]) for i, r in enumerate(results, 1)],
+          json.dumps(r["factors"]), r["excluded"]) for i, r in enumerate(results_list, 1)],
     )
     db.commit()
 

@@ -80,9 +80,17 @@ def parse_feed(xml_bytes, source):
 
 # ---- Matching ----
 
+_HYPHENS = re.compile(r"[\u2010-\u2015\u2212\u00ad]")
+
+
+def _norm_dashes(text):
+    return _HYPHENS.sub("-", text or "")
+
+
 def _pattern(name):
     """Whole-word pattern. ALL-CAPS names (KCB, EABL) and single capitalised words (Equity, Unga)
     must match exactly, so "private equity" isn't Equity Group; longer names ignore case."""
+    name = _norm_dashes(name)
     exact = (name.upper() == name and any(c.isalpha() for c in name)) or (" " not in name and name[:1].isupper())
     flags = 0 if exact else re.IGNORECASE
     return re.compile(rf"(?<!\w){re.escape(name)}(?!\w)", flags)
@@ -96,7 +104,7 @@ class Matcher:
         self.topics = {name: [_pattern(k) for k in t["keywords"]] for name, t in topics.items()}
 
     def match(self, article):
-        text = " ".join(filter(None, [article["title"], article["summary"], article["text"]]))
+        text = _norm_dashes(" ".join(filter(None, [article["title"], article["summary"], article["text"]])))
         tickers = [t for t, patterns in self.stocks.items() if any(p.search(text) for p in patterns)]
         topics = [name for name, patterns in self.topics.items() if any(p.search(text) for p in patterns)]
         return tickers, topics
@@ -122,35 +130,86 @@ def save_articles(db, articles, matcher):
 
 
 def rematch(db, matcher):
-    """Re-tag every stored article, e.g. after editing aliases or keywords."""
+    """Re-tag every stored article, e.g. after editing aliases or keywords.
+
+    If an article's matched tickers or topics change, clear its URL from articles_read / results_read
+    so updated matches are automatically re-processed on the next tag/results pass.
+    """
     db.executescript(SCHEMA)
-    rows = db.execute("SELECT url, title, summary, text FROM articles").fetchall()
-    for url, title, summary, text in rows:
+    tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    rows = db.execute("SELECT url, title, summary, text, tickers, topics FROM articles").fetchall()
+    changed_urls = []
+    for url, title, summary, text, old_tickers, old_topics in rows:
         tickers, topics = matcher.match({"title": title, "summary": summary, "text": text})
-        db.execute("UPDATE articles SET tickers = ?, topics = ? WHERE url = ?",
-                   (",".join(tickers), ",".join(topics), url))
+        new_t, new_top = ",".join(tickers), ",".join(topics)
+        if new_t != (old_tickers or "") or new_top != (old_topics or ""):
+            db.execute("UPDATE articles SET tickers = ?, topics = ? WHERE url = ?", (new_t, new_top, url))
+            changed_urls.append((url,))
+    if changed_urls:
+        if "articles_read" in tables:
+            db.executemany("DELETE FROM articles_read WHERE url = ?", changed_urls)
+        if "results_read" in tables:
+            db.executemany("DELETE FROM results_read WHERE url = ?", changed_urls)
     db.commit()
     return len(rows)
 
 
+_BOILERPLATE_CUES = (
+    "wsa banking",
+    "subscribe to our newsletter",
+    "sign up for our daily",
+    "follow us on whatsapp",
+    "join our whatsapp channel",
+    "all rights reserved",
+)
+
+
+def _find_article_ld(obj):
+    if isinstance(obj, list):
+        for item in obj:
+            found = _find_article_ld(item)
+            if found:
+                return found
+    elif isinstance(obj, dict):
+        t = obj.get("@type")
+        types = t if isinstance(t, list) else [t]
+        if any(x in ("NewsArticle", "Article", "ReportageNewsArticle") for x in types):
+            return obj
+        if "@graph" in obj:
+            return _find_article_ld(obj["@graph"])
+    return None
+
+
 def parse_article_page(page, url, source):
-    """One article page -> article dict, from its schema.org NewsArticle data and its paragraphs."""
+    """One article page -> article dict, from schema.org JSON-LD / OpenGraph and cleaned paragraphs."""
     data = {}
-    for block in re.findall(r'<script[^>]*application/ld\+json[^>]*>(.*?)</script>', page, re.S) or \
+    for block in re.findall(r'<script[^>]*application/ld\+json[^>]*>(.*?)</script>', page, re.S | re.I) or \
             re.findall(r'(\{"@context":"https://schema.org","@type":"NewsArticle".*?\})(?=\{"@context"|<|$)', page, re.S):
         try:
             candidate = json.loads(block)
         except ValueError:
             continue
-        if isinstance(candidate, dict) and candidate.get("@type") == "NewsArticle":
-            data = candidate
+        found = _find_article_ld(candidate)
+        if found:
+            data = found
             break
-    title = data.get("headline") or (re.search(r"<title>(.*?)</title>", page, re.S) or [None, ""])[1]
+    title = data.get("headline") or (re.search(r"<title>(.*?)</title>", page, re.S | re.I) or [None, ""])[1]
     published = data.get("datePublished")
+    if not published:
+        og = re.search(r'property=["\']article:published_time["\'][^>]*content=["\']([^"\']+)["\']', page, re.I) or \
+             re.search(r'content=["\']([^"\']+)["\'][^>]*property=["\']article:published_time["\']', page, re.I)
+        published = og.group(1) if og else None
     if not title or not published:
         return None
-    paragraphs = [clean(p) for p in re.findall(r"<p[^>]*>(.*?)</p>", page, re.S)]
-    body = [p for p in paragraphs if 40 <= len(p) <= 2000 and "@context" not in p and "TURBOPACK" not in p]
+    # Prefer <article> body when present to avoid site-wide footer/sidebar promos
+    art_match = re.search(r"<article\b[^>]*>(.*?)</article>", page, re.S | re.I)
+    scope = art_match.group(1) if art_match else page
+    paragraphs = [clean(p) for p in re.findall(r"<p[^>]*>(.*?)</p>", scope, re.S | re.I)]
+    body = [
+        p for p in paragraphs
+        if 40 <= len(p) <= 2000 and "@context" not in p and "TURBOPACK" not in p
+        and not any(cue in p.lower() for cue in _BOILERPLATE_CUES)
+    ]
     return {
         "url": clean_url(url), "source": source["name"],
         "published": datetime.fromisoformat(published.replace("Z", "+00:00")).astimezone(timezone.utc)
@@ -176,24 +235,27 @@ def read_sitemap_source(db, source, since, limit, url_filter=None, newest_lists=
                         progress=None):
     """New articles from a sitemap source: recent posts not already stored, at most `limit` pages.
 
-    url_filter: a regex the post's address must match (e.g. results stories only).
-    newest_lists: only read the N highest-numbered post lists (posts-11.xml, posts-10.xml...). A site may
-      refresh old posts' dates in bulk, so "modified since" alone can pull in years of archive.
-    matcher: if given, each article is saved as soon as it's read (old ones too, so a rerun skips them),
-      making a long backfill resumable.
+    Filters to numbered post sitemaps (posts-N.xml) when present so static/category/promo pages
+    don't crowd out real articles, normalizes trailing slashes before applying url_filter, and
+    orders newest post lists first.
     """
     index = sitemap_urls(web.get(source["sitemap"], delay=2) or b"<urlset/>")
-    children = [(u, m) for u, m in index if m[:10] >= since]   # child sitemaps changed in the window
+    post_only = [(u, m) for u, m in index if re.search(r"/posts-\d+\.xml$", u, re.I)]
+    pool = post_only if post_only else index
+    children = [(u, m) for u, m in pool if not m or m[:10] >= since]
+    number = lambda u: int((re.findall(r"(\d+)\.xml$", u) or ["0"])[0])
+    children = sorted(children, key=lambda c: (-number(c[0]), c[1] or ""), reverse=False)
     if newest_lists:
-        number = lambda u: int((re.findall(r"(\d+)\.xml$", u) or ["0"])[0])
-        children = sorted(children, key=lambda c: -number(c[0]))[:newest_lists]
+        children = children[:newest_lists]
     known = {u for (u,) in db.execute("SELECT url FROM articles")}
     wanted = []
     for child, _ in children:
         for url, lastmod in sitemap_urls(web.get(child, delay=2) or b"<urlset/>"):
-            if lastmod[:10] >= since and clean_url(url) not in known \
-                    and (not url_filter or re.search(url_filter, url.rsplit("/", 1)[-1], re.I)):
-                wanted.append((lastmod, url))
+            slug = url.rstrip("/").rsplit("/", 1)[-1]
+            in_range = (not lastmod) or (lastmod[:10] >= since)
+            if in_range and clean_url(url) not in known \
+                    and (not url_filter or re.search(url_filter, slug, re.I)):
+                wanted.append((lastmod or "9999-99-99", url))
     articles = []
     chosen = sorted(wanted, reverse=True)[:limit]   # newest first
     for i, (_, url) in enumerate(chosen, 1):
@@ -237,7 +299,8 @@ def fetch_all(db, backfill=False, days=30):
     report = {}
     for source in config["source"]:
         if "sitemap" in source:
-            articles = read_sitemap_source(db, source, since, limit=400 if backfill else 40)
+            articles = read_sitemap_source(db, source, since, limit=400 if backfill else 40,
+                                           newest_lists=3 if backfill else 2, matcher=matcher)
         else:
             articles = read_feed_source(source, since, backfill)
         report[source["name"]] = (len(articles), save_articles(db, articles, matcher))
@@ -245,7 +308,11 @@ def fetch_all(db, backfill=False, days=30):
     return report
 
 
-RESULTS_WORDS = r"(profit|earnings|eps|results|net-income|loss|half-year|h1|fy-?20|dividend|interim|full-year|pat-)"
+RESULTS_WORDS = (
+    r"(profit|earnings|eps|results|net-income|loss|half-year|h1|h2|q[1-4]|9m|nine-month|"
+    r"fy-?20|dividend|interim|full-year|pat|bottom-line|financial-performance|pre-tax|"
+    r"after-tax|annual-report)"
+)
 
 
 def fetch_results(db, since, newest_lists=4, progress=print):

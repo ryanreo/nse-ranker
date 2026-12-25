@@ -1,7 +1,8 @@
-"""Historical NSE daily prices, 2007-2025, from Barack Wanjawa's datasets on Mendeley Data.
+"""Historical NSE daily prices, 2007-2026 H1, from Barack Wanjawa's datasets on Mendeley Data.
 
 Licence: CC BY 4.0. Credit: Wanjawa, B., "Kenya Nairobi Securities Exchange (NSE) All Stocks Prices"
 (Mendeley Data). The data was compiled from MyStocks (Synergy Systems Ltd.), licensed by the NSE.
+Non-exchange weekend dates (e.g., corrupted Saturday 9 May 2015) are quarantined on parse.
 """
 import csv
 import io
@@ -20,6 +21,7 @@ DATASETS = {
     "2022": "jmcdmnyh2s",
     "2023-2024": "ss5pfw8xnk",
     "2025": "2b63rx67xt",
+    "2026": "hvmhnp7f9r",   # DOI 10.17632/hvmhnp7f9r.1 (Jan-Jun 2026, CC BY 4.0)
 }
 
 
@@ -48,24 +50,29 @@ def _date(text):
     text = text.strip()
     for fmt in ("%d-%b-%y", "%d-%b-%Y", "%m/%d/%Y", "%Y-%m-%d"):
         try:
-            return datetime.strptime(text, fmt).strftime("%Y-%m-%d")
+            return datetime.strptime(text, fmt).date()
         except ValueError:
             pass
     raise ValueError(f"unknown date format: {text!r}")
 
 
 def parse_prices(csv_bytes):
-    """Turn one Mendeley price CSV into price rows for the store. Skips rows with no price."""
+    """Turn one Mendeley price CSV into price rows for the store.
+
+    Skips rows with no price and quarantines non-exchange weekend dates (e.g. Saturday 2015-05-09).
+    """
     reader = csv.DictReader(io.StringIO(csv_bytes.decode("utf-8-sig")))
     for row in reader:
-        # Column names vary slightly between years; normalise them.
         row = {key.strip().lower(): value for key, value in row.items() if key}
         close = _number(row.get("day price"))
-        if close is None:
+        if close is None or close <= 0:
+            continue
+        parsed_day = _date(row["date"])
+        if parsed_day.weekday() >= 5:
             continue
         yield {
             "ticker": row.get("code", "").strip(),
-            "date": _date(row["date"]),
+            "date": parsed_day.isoformat(),
             "close": close,
             "high": _number(row.get("day high")),
             "low": _number(row.get("day low")),

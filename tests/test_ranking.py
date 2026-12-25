@@ -16,9 +16,9 @@ class TestReasons(unittest.TestCase):
     def test_two_strengths_and_a_weakness(self):
         reasons = ranking.reasons(result(momentum=95, value=80, dividend=50, risk=10))
         self.assertEqual(reasons, [
-            "+ price +42% over 6 months",
+            "+ price +42% over 6-to-1 months",
             "+ P/E 5.0, cheap for its sector",
-            "- jumpy price (typical daily move 1.7%)",
+            "- jumpy price over 12 months (typical daily move 1.7%)",
         ])
 
     def test_middling_factors_give_no_reasons(self):

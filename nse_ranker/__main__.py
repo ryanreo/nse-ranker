@@ -7,7 +7,8 @@ from collections import Counter
 from datetime import date, timedelta
 
 from . import results as reported_eps
-from . import backtest, export, serve, site, supabase, haiku, insights, news, opinion, prices, ranking, review, store
+from . import backtest, export, insights, llm, news, opinion, prices, ranking, review, serve, site, store, supabase
+from .sources import financials
 from .watchlist import load_watchlist, rankable
 
 STALE_AFTER_DAYS = 4   # warn if the newest price is older than this
@@ -17,12 +18,13 @@ def show_watchlist():
     """Print how many stocks have each status, then one line per stock."""
     stocks = load_watchlist()
     counts = Counter(stock["status"] for stock in stocks)
-    print(f"{len(stocks)} stocks: {counts['rank']} rank, {counts['watch']} watch, {counts['out']} out")
+    print(f"{len(stocks)} instruments: {counts['rank']} rank, {counts['watch']} watch, {counts['out']} out")
     print(f"rankable() returned {len(rankable(stocks))} stocks (should be {counts['rank']})")
     print()
     for stock in stocks:
+        z = (stock.get("ziidi") or {}).get("availability", "unknown")
         print(f"{stock['ticker']:<8} {stock['status']:<6} {stock['currency']}  "
-              f"{stock['sector']:<30} {stock['name']}")
+              f"ziidi:{z:<13} {stock['sector']:<28} {stock['name']}")
 
 
 def show_prices_status(db):
@@ -40,69 +42,73 @@ def _cell(score):
 
 
 def full_ranking(db, use_ai, today):
-    """Formula ranking plus, with use_ai, Haiku's news tags and review. Used by `rank` and `export`."""
+    """Formula ranking plus, with use_ai, Gemini Hydrogen tagging/results and Gemini Neon (High) review."""
     ai_problem = None
+    models = llm.model_summary()
     if use_ai:
         try:
-            print("Haiku is reading new articles...")
-            read, kept = insights.tag_pending(db, load_watchlist(), progress=lambda m: print(m))
+            print(f"{models['extraction']} is reading new articles...")
+            read, kept = insights.tag_pending(db, load_watchlist(), today=today, progress=lambda m: print(m))
             if not read:
                 print("  no new articles")
-            # Earnings per share from any new results stories, for the quality factor.
-            reported_eps.read_results(db, load_watchlist(), (today - timedelta(days=400)).isoformat(),
-                                 progress=lambda m: print(m))
-        except haiku.HaikuError as error:
+            reported_eps.read_results(
+                db, load_watchlist(), (today - timedelta(days=400)).isoformat(),
+                today=today, progress=lambda m: print(m),
+            )
+        except llm.AIError as error:
             ai_problem = str(error)
-    results, tags_by_ticker, readings = ranking.rank(db, today)
-    ranked = [r for r in results if r["score"] is not None]
+    results_list, tags_by_ticker, readings = ranking.rank(db, today)
+    ranked = [r for r in results_list if r["score"] is not None]
     verdicts = {}
     if use_ai and not ai_problem:
         try:
             verdicts = review.review(db, ranked, tags_by_ticker, readings)
-        except haiku.HaikuError as error:
+        except llm.AIError as error:
             ai_problem = str(error)
     formula_position = {r["ticker"]: i for i, r in enumerate(ranked, 1)}
     ranked = review.final_order(ranked, verdicts) if verdicts else ranked
-    return {"results": results, "ranked": ranked, "verdicts": verdicts, "formula_position": formula_position,
+    return {"results": results_list, "ranked": ranked, "verdicts": verdicts, "formula_position": formula_position,
             "tags_by_ticker": tags_by_ticker, "readings": readings, "ai_problem": ai_problem}
 
 
 def show_ranking(db, top, save, use_ai):
-    """Print the ranked list with factor scores, Haiku's review and reasons, then what was left out."""
+    """Print the ranked list with factor scores, data coverage, Gemini Neon review, and exclusions."""
     today = date.today()
     run = full_ranking(db, use_ai, today)
-    results, ranked, verdicts = run["results"], run["ranked"], run["verdicts"]
+    results_list, ranked, verdicts = run["results"], run["ranked"], run["verdicts"]
     formula_position, tags_by_ticker, readings = run["formula_position"], run["tags_by_ticker"], run["readings"]
     ai_problem = run["ai_problem"]
     before = ranking.previous_positions(db, today.isoformat())
     if save:
-        ranking.save_run(db, ranked + [r for r in results if r["score"] is None], today.isoformat())
+        ranking.save_run(db, ranked + [r for r in results_list if r["score"] is None], today.isoformat())
 
-    newest = max(r["price_date"] for r in results)
+    newest = max(r["price_date"] for r in results_list) if results_list else "-"
     print()
     print(f"NSE ranking, {today:%d %b %Y}  (prices up to {newest})")
     print("A research tool, not financial advice.")
-    if (today - date.fromisoformat(newest)).days > STALE_AFTER_DAYS:
+    if newest != "-" and (today - date.fromisoformat(newest)).days > STALE_AFTER_DAYS:
         print(f"! Prices are more than {STALE_AFTER_DAYS} days old: run `prices update` after 15:30.")
     if ai_problem:
-        print(f"! Haiku review skipped: {ai_problem}")
+        print(f"! Gemini review skipped: {ai_problem}")
     elif not use_ai:
         print("Formula order only (--no-ai).")
     print()
-    print(f"{'#':>3}  {'Ticker':<6} {'Score':>5}  {'Mom':>4} {'Val':>4} {'Div':>4} {'Qua':>4} {'Risk':>4}"
+    print(f"{'#':>3}  {'Ticker':<6} {'Score':>5} {'Cov':>4}  {'Mom':>4} {'Val':>4} {'Div':>4} {'Qua':>4} {'Risk':>4}"
           f" {'News':>4} {'Opin':>4}  {'Price':>9}  {'Formula':>7}  {'vs last':>7}  Hold")
     for position, r in enumerate(ranked[:top], 1):
         f = r["factors"]
+        cov = f"{round(r.get('coverage', 1.0) * 100):>3}%"
         since_last = "new" if r["ticker"] not in before else f"{before[r['ticker']] - position:+d}"
-        print(f"{position:>3}  {r['ticker']:<6} {r['score']:5.1f}  {_cell(f['momentum'])} {_cell(f['value'])} "
+        print(f"{position:>3}  {r['ticker']:<6} {r['score']:5.1f} {cov}  {_cell(f['momentum'])} {_cell(f['value'])} "
               f"{_cell(f['dividend'])} {_cell(f['quality'])} {_cell(f['risk'])} {_cell(f['news'])} "
               f"{_cell(f['opinion'])}  {r['price']:>9,.2f}  {'#' + str(formula_position[r['ticker']]):>7}"
               f"  {since_last:>7}  {r['hold'] or '-'}")
         print(f"{'':6}{r['name']}. Formula: " + ("; ".join(r["reasons"]) or "no standout factor"))
         verdict = verdicts.get(r["ticker"])
         if verdict:
-            moved = (f" Haiku moved it {abs(verdict['move'])} place{'s' if abs(verdict['move']) > 1 else ''} "
-                     f"{'up' if verdict['move'] > 0 else 'down'}." if verdict["move"] else "")
+            actual_move = formula_position[r["ticker"]] - position
+            moved = (f" Gemini review shifted rank {abs(actual_move)} place{'s' if abs(actual_move) > 1 else ''} "
+                     f"{'up' if actual_move > 0 else 'down'}." if actual_move else "")
             text = f"Does it make sense to buy? {verdict['case'].capitalize()} case.{moved} {verdict['explanation']}"
             print(textwrap.fill(text, width=110, initial_indent=" " * 6, subsequent_indent=" " * 6))
             news_ids = [e for e in verdict["evidence"] if e.startswith("N")]
@@ -114,46 +120,57 @@ def show_ranking(db, top, save, use_ai):
         print(f"... and {len(ranked) - top} more (use --top {len(ranked)} to see all).")
         print()
     print("Hold: a guide from what drives each score (momentum, earnings growth and calm prices 6-12 months,")
-    print("cheapness and dividends 12+ months). The backtest found holds under 6 months lose the edge to")
-    print("trading costs. Re-rank monthly; if a stock drops out of the top half, its reason has probably faded.")
-    print("Formula: the position from the scores alone. Haiku can move a stock up to 5 places, only")
-    print("when news (or, at most 1 place, online opinion) gives a reason the numbers can't see.")
+    print("cheapness and dividends 12+ months). Under Ziidi Trader (~3.0-3.7% round-trip), holds under 6 months")
+    print("lose their edge to fees; use a rank buffer (keep holdings while in the top half) to cut turnover.")
+    print("Formula: neutral-shrunk score (missing factors pull toward 50). Gemini Neon (High) can shift a stock")
+    print("at most 5 places only when verified news (or at most 1 place for online opinion) justifies it.")
     if not readings:
         print("Online opinion: none yet. Run `opinion fetch` once Reddit and/or X are set up.")
 
-    left_out = [r for r in results if r["score"] is None]
+    left_out = [r for r in results_list if r["score"] is None]
     if left_out:
         print()
-        print("Not ranked (too thinly traded to buy and sell easily):")
+        print("Not ranked (too thinly traded or short history):")
         for r in left_out:
             print(f"  {r['ticker']:<6} {r['excluded']}")
     no_eps = [r["ticker"] for r in ranked if r["factors"]["value"] is None]
     if no_eps:
         print()
-        print(f"No EPS data yet for {len(no_eps)} stocks, so value and dividend are left out for: "
+        print(f"No EPS data yet for {len(no_eps)} stocks (value/dividend shrunk to neutral 50): "
               + ", ".join(no_eps))
-        print("Fill it with `prices recent` (about a minute per stock).")
     watch = [s["ticker"] for s in load_watchlist() if s["status"] == "watch"]
     print()
     print("On the watch list, not ranked: " + ", ".join(watch))
 
 
 def show_backtest(db, first_year):
-    """Run the monthly backtest, print the summary and save every period to reports/backtest.json."""
-    print("Re-ranking every month on momentum and risk (the factors with price history)...")
+    """Run the leak-free monthly backtest, print the summary + hysteresis results and save reports/backtest.json."""
+    print("Running leak-free NSE backtest (weekend-cleaned, frozen ranks, next-day volume-gated entry)...")
     result = backtest.run(db, first=date(first_year, 1, 1))
     out = export.OUT_DIR.parent / "backtest.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(result, default=str), encoding="utf-8")
     pct = lambda x: f"{x:+.1%}"
-    print(f"\n{'Hold':>9}  {'Months':>6}  {'Top 1/5':>8}  {'All':>7}  {'Bottom':>7}  {'Top>All':>7}  "
-          f"{'Top>Bot':>7}  {'Rank corr':>9}  {'Top-cost':>8}  {'All-cost':>8}")
+    print(f"\n{'Hold':>9}  {'Months':>6}  {'Top 1/5':>8}  {'All':>7}  {'Edge':>7}  {'Top>All':>7}  "
+          f"{'IC':>5}  {'NW-t':>5}  {'Top-Ziidi':>9}  {'Fill':>5}")
     for months, s in result["summary"].items():
-        print(f"{months:>7} mo  {s['periods']:>6}  {pct(s['top']):>8}  {pct(s['all']):>7}  {pct(s['bottom']):>7}  "
-              f"{s['top_beat_all']:>7.0%}  {s['top_beat_bottom']:>7.0%}  {s['ic']:>9.2f}  "
-              f"{pct(s['top_after_costs']):>8}  {pct(s['all_after_costs']):>8}")
-    print(f"\nAverage price return per holding period (dividends not included). Costs: "
-          f"{backtest.ROUND_TRIP_COST:.0%} per buy-and-sell. Saved every month's detail to {out}")
+        print(f"{months:>7} mo  {s['periods']:>6}  {pct(s['top']):>8}  {pct(s['all']):>7}  {pct(s['edge']):>7}  "
+              f"{s['top_beat_all']:>7.0%}  {s['ic']:>5.2f}  {s['nw_t']:>5.2f}  "
+              f"{pct(s['top_after_costs']):>9}  {s['fill_rate']:>5.0%}")
+    hyst = result.get("hysteresis", {})
+    if hyst.get("buffered_ziidi"):
+        nb = hyst["no_buffer_ziidi"]
+        bf = hyst["buffered_ziidi"]
+        ev = hyst.get("buffered_eval_2017_2026") or {}
+        print("\nRealistic Top-5 portfolio under Ziidi Trader stepped fees (~1.48% + KES 2/10k per side):")
+        print(f"  No buffer (replace monthly): CAGR {nb['cagr']:+.2%}  turnover {nb['annual_turnover']:.1f}x/yr")
+        print(f"  45% rank buffer (2008-2026): CAGR {bf['cagr']:+.2%}  vs equal-wt {bf['bench_cagr']:+.2%}  "
+              f"alpha {bf['net_alpha']:+.2%}  Sharpe {bf['sharpe']:.2f}  MDD {bf['max_drawdown']:+.0%}  "
+              f"turnover {bf['annual_turnover']:.1f}x/yr")
+        if ev:
+            print(f"  45% rank buffer (2017-2026): CAGR {ev['cagr']:+.2%}  vs equal-wt {ev['bench_cagr']:+.2%}  "
+                  f"alpha {ev['net_alpha']:+.2%}  Sharpe {ev['sharpe']:.2f}")
+    print(f"\nPrice returns only (dividends omitted). Saved monthly details to {out}")
 
 
 def show_news(db, ticker, days):
@@ -183,18 +200,16 @@ def show_news(db, ticker, days):
 
 
 def main():
-    # Source and AI text can hold characters the Windows console code page lacks (e.g. "→");
-    # print a stand-in instead of crashing a long run.
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(errors="replace")
-    parser = argparse.ArgumentParser(prog="nse_ranker", description="Rank my NSE watchlist.")
+    parser = argparse.ArgumentParser(prog="nse_ranker", description="Rank my NSE watchlist (powered by Gemini).")
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("watchlist", help="list the stocks and their status")
+    commands.add_parser("watchlist", help="list the stocks, Ziidi availability, and status")
 
     price_cmd = commands.add_parser("prices", help="fill or check the price store")
     price_actions = price_cmd.add_subparsers(dest="action", required=True)
-    history = price_actions.add_parser("history", help="load 2007-2025 history from Mendeley")
+    history = price_actions.add_parser("history", help="load 2007-2026 H1 history from Mendeley")
     history.add_argument("--from", dest="first_year", type=int, default=2007)
     gap = price_actions.add_parser("eodhd", help="fill missing days from EODHD (1 API call per stock)")
     gap.add_argument("--from", dest="start", default="2026-01-01")
@@ -205,6 +220,11 @@ def main():
     recent.add_argument("tickers", nargs="*", help="default: every stock that isn't 'out'")
     price_actions.add_parser("status", help="show what's stored")
 
+    fund_cmd = commands.add_parser("fundamentals", help="fetch official NSE issuer EPS, DPS, and results highlights")
+    fund_actions = fund_cmd.add_subparsers(dest="action", required=True)
+    fund_fetch = fund_actions.add_parser("fetch", help="extract verified FY EPS/DPS & YoY growth from AfricanFinancials")
+    fund_fetch.add_argument("tickers", nargs="*", help="default: all rankable stocks")
+
     news_cmd = commands.add_parser("news", help="fetch or read Kenyan news")
     news_actions = news_cmd.add_subparsers(dest="action", required=True)
     fetch = news_actions.add_parser("fetch", help="read every source in news.toml and store new articles")
@@ -214,24 +234,24 @@ def main():
     show.add_argument("ticker", nargs="?")
     show.add_argument("--days", type=int, default=14)
 
-    news_actions.add_parser("tag", help="have Haiku read and tag new matched articles")
+    news_actions.add_parser("tag", help="have Gemini Hydrogen read and tag new matched articles")
     results_cmd = news_actions.add_parser(
-        "results", help="backfill results stories and read their EPS, for the quality factor")
+        "results", help="backfill results stories and extract EPS/PAT/ROE via Gemini Hydrogen")
     results_cmd.add_argument("--days", type=int, default=400, help="how far back (default 400)")
     results_cmd.add_argument("--lists", type=int, default=4,
                              help="newest sitemap post lists to search (default 4)")
 
     opinion_cmd = commands.add_parser("opinion", help="online opinion from Reddit and X")
     opinion_actions = opinion_cmd.add_subparsers(dest="action", required=True)
-    opinion_fetch = opinion_actions.add_parser("fetch", help="search Reddit and X for each ranked stock; Haiku summarises")
+    opinion_fetch = opinion_actions.add_parser("fetch", help="search Reddit and X; Gemini Hydrogen summarises")
     opinion_fetch.add_argument("--refresh", action="store_true", help="fetch again even if done today")
 
     rank_cmd = commands.add_parser("rank", help="rank the watchlist from stored data")
     rank_cmd.add_argument("--top", type=int, default=20, help="how many to show (default 20)")
     rank_cmd.add_argument("--no-save", action="store_true", help="don't record this run")
-    rank_cmd.add_argument("--no-ai", action="store_true", help="formula order only, no Haiku")
+    rank_cmd.add_argument("--no-ai", action="store_true", help="formula order only, no Gemini review")
 
-    backtest_cmd = commands.add_parser("backtest", help="test the price-based score on NSE history")
+    backtest_cmd = commands.add_parser("backtest", help="run leak-free historical NSE backtest")
     backtest_cmd.add_argument("--from", dest="first_year", type=int, default=2008)
 
     serve_cmd = commands.add_parser("serve", help="run the dashboard on localhost from the exported data")
@@ -240,14 +260,21 @@ def main():
     site_cmd = commands.add_parser("site", help="build the dashboard as a static site in site/")
     site_cmd.add_argument("--deploy", action="store_true", help="also deploy it to Netlify")
 
-    export_cmd = commands.add_parser("export", help="write the ranking as JSON files for the dashboard")
-    export_cmd.add_argument("--no-ai", action="store_true", help="formula order only, no Haiku")
+    export_cmd = commands.add_parser("export", help="write ranking, calculation traces & backtest JSON for the dashboard")
+    export_cmd.add_argument("--no-ai", action="store_true", help="formula order only, no Gemini review")
     export_cmd.add_argument("--push", action="store_true", help="also push the tables to Supabase")
 
     args = parser.parse_args()
 
     if args.command == "watchlist":
         show_watchlist()
+    elif args.command == "fundamentals":
+        db = store.connect()
+        all_rank = [s for s in load_watchlist() if s["status"] == "rank"]
+        chosen = [s for s in all_rank if s["ticker"] in {t.upper() for t in args.tickers}] if args.tickers else all_rank
+        print(f"Fetching official issuer highlights from AfricanFinancials for {len(chosen)} stocks...")
+        updated, growth = financials.fetch_all(db, chosen, progress=print)
+        print(f"Updated fundamentals for {updated} stocks and stored {growth} verified growth records.")
     elif args.command == "news":
         db = store.connect()
         if args.action == "fetch":
@@ -255,7 +282,7 @@ def main():
                 print(f"  {source}: {items} items, {new} new")
         elif args.action == "tag":
             read, kept = insights.tag_pending(db, load_watchlist())
-            print(f"Haiku read {read} articles and kept {kept} tags.")
+            print(f"Gemini Hydrogen read {read} articles and kept {kept} tags.")
         elif args.action == "results":
             since = (date.today() - timedelta(days=args.days)).isoformat()
             print(f"Looking for results stories since {since}...")
@@ -263,8 +290,8 @@ def main():
                                                     progress=print).items():
                 print(f"  {source}: {count} results stories in range")
             read, kept = reported_eps.read_results(db, load_watchlist(), since, progress=print)
-            print(f"AI read {read} results articles and kept {kept} EPS figures; "
-                  f"{len(reported_eps.latest_growth(db))} stocks now have EPS growth.")
+            print(f"Gemini Hydrogen read {read} results articles and kept {kept} verified figures; "
+                  f"{len(reported_eps.latest_growth(db))} stocks now have earnings growth.")
         else:
             show_news(db, args.ticker, args.days)
     elif args.command == "opinion":
@@ -290,12 +317,12 @@ def main():
         db = store.connect()
         run = full_ranking(db, not args.no_ai, date.today())
         if run["ai_problem"]:
-            print(f"! Haiku review skipped: {run['ai_problem']}")
+            print(f"! Gemini review skipped: {run['ai_problem']}")
         for name, (path, rows) in export.write_all(db, run).items():
             print(f"  {name}: {rows} rows -> {path}")
         if args.push:
             print("Pushing to Supabase...")
-            supabase.push(export.build_all(db, run))
+            supabase.push(export.build_all(db, run, include_backtest=False))
     elif args.command == "prices":
         db = store.connect()
         if args.action == "history":

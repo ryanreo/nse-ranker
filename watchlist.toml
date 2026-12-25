@@ -5,7 +5,7 @@
 #           "watch" = shown, but not ranked (penny stock, no recent trades, or new type)
 #           "out"   = left out (suspended, ETF, preference share, duplicate)
 # currency: "KES" for most; "USD" for the dollar-priced REITs.
-# aliases:  names people use, kept broad on purpose: Haiku throws out articles that only mention a
+# aliases:  names people use, kept broad on purpose: Gemini Hydrogen throws out articles that only mention a
 #           name in passing. ALL-CAPS ones must match exactly, the rest ignore case.
 # reports_in: set when results are in another currency (EPS and dividends are then ignored).
 
@@ -34,6 +34,10 @@ sector = "Banking"
 type = "share"
 currency = "KES"
 status = "rank"
+[stock.ziidi]
+availability = "reported"
+last_verified = "2026-06-01"
+note = "Listed in published Ziidi Trader NSE catalogue (min 1 share via M-PESA / Kestrel Capital)"
 
 [[stock]]
 ticker = "BKG"
@@ -45,15 +49,23 @@ currency = "KES"
 status = "rank"
 reports_in = "RWF"
 notes = "Rwandan bank, cross-listed: Rwanda's economy and franc matter"
+[stock.ziidi]
+availability = "reported"
+last_verified = "2026-06-01"
+note = "Listed in published Ziidi Trader NSE catalogue (min 1 share via M-PESA / Kestrel Capital)"
 
 [[stock]]
 ticker = "COOP"
 name = "Co-operative Bank"
-aliases = ["Co-op Bank", "Co-operative Bank", "Cooperative Bank", "Co-op", "COOP", "Coop Bank"]
+aliases = ["Co-op Bank", "Co-operative Bank", "Cooperative Bank", "Co-op", "Coop", "COOP", "Coop Bank"]
 sector = "Banking"
 type = "share"
 currency = "KES"
 status = "rank"
+[stock.ziidi]
+availability = "reported"
+last_verified = "2026-06-01"
+note = "Listed in published Ziidi Trader NSE catalogue (min 1 share via M-PESA / Kestrel Capital)"
 
 [[stock]]
 ticker = "DTK"
@@ -64,6 +76,10 @@ type = "share"
 currency = "KES"
 status = "rank"
 notes = "regional (Tanzania, Uganda)"
+[stock.ziidi]
+availability = "reported"
+last_verified = "2026-06-01"
+note = "Listed in published Ziidi Trader NSE catalogue (min 1 share via M-PESA / Kestrel Capital)"
 
 [[stock]]
 ticker = "EQTY"
@@ -74,6 +90,10 @@ type = "share"
 currency = "KES"
 status = "rank"
 notes = "big regional exposure (DRC, Uganda, Rwanda)"
+[stock.ziidi]
+availability = "reported"
+last_verified = "2026-06-01"
+note = "Listed in published Ziidi Trader NSE catalogue (min 1 share via M-PESA / Kestrel Capital)"
 
 [[stock]]
 ticker = "FMLY"
@@ -84,16 +104,23 @@ type = "share"
 currency = "KES"
 status = "rank"
 notes = "newly listed in 2026; short price history"
+[stock.ziidi]
+availability = "unknown"
+note = "Confirm live availability in the M-PESA Ziidi Trader app"
 
 [[stock]]
 ticker = "HFCB"
 name = "HFCB Group (formerly HF Group)"
-aliases = ["HFCB", "HF Group", "Housing Finance", "HF", "HFC"]
+aliases = ["HFCB", "HF Group", "Housing Finance", "HFC", "HFCB Group"]
 sector = "Banking"
 type = "share"
 currency = "KES"
 status = "rank"
 notes = "renamed 22 May 2026"
+[stock.ziidi]
+availability = "reported"
+last_verified = "2026-06-01"
+note = "Listed in published Ziidi Trader NSE catalogue (min 1 share via M-PESA / Kestrel Capital)"
 
 [[stock]]
 ticker = "HFCK"
@@ -104,15 +131,22 @@ type = "share"
 currency = "KES"
 status = "out"
 notes = "duplicate of HFCB; drop"
+[stock.ziidi]
+availability = "unknown"
+note = "Confirm live availability in the M-PESA Ziidi Trader app"
 
 [[stock]]
 ticker = "IMH"
 name = "I&M Holdings"
-aliases = ["I&M", "I&M Bank", "I&M Group", "IMH"]
+aliases = ["I&M", "I & M", "I&M Bank", "I and M Bank", "I&M Group", "I&M Holdings", "IMH"]
 sector = "Banking"
 type = "share"
 currency = "KES"
 status = "rank"
+[stock.ziidi]
+availability = "reported"
+last_verified = "2026-06-01"
+note = "Listed in published Ziidi Trader NSE catalogue (min 1 share via M-PESA / Kestrel Capital)"
 
 [[stock]]
 ticker = "KCB"
@@ -122,15 +156,23 @@ sector = "Banking"
 type = "share"
 currency = "KES"
 status = "rank"
+[stock.ziidi]
+availability = "reported"
+last_verified = "2026-06-01"
+note = "Listed in published Ziidi Trader NSE catalogue (min 1 share via M-PESA / Kestrel Capital)"
 
 [[stock]]
 ticker = "NCBA"
 name = "NCBA Group"
-aliases = ["NCBA", "NCBA Bank", "Nedbank"]
+aliases = ["NCBA", "NCBA Bank", "NCBA Group"]
 sector = "Banking"
 type = "share"
 currency = "KES"
 status = "rank"
+[stock.ziidi]
+availability = "reported"
+last_verified = "2026-06-01"
+note = "Listed in published Ziidi Trader NSE catalogue (min 1 share via M-PESA / Kestrel Capital)"
 
 [[stock]]
 ticker = "SBIC"
@@ -140,16 +182,24 @@ sector = "Banking"
 type = "share"
 currency = "KES"
 status = "rank"
+[stock.ziidi]
+availability = "reported"
+last_verified = "2026-06-01"
+note = "Listed in published Ziidi Trader NSE catalogue (min 1 share via M-PESA / Kestrel Capital)"
 
 [[stock]]
 ticker = "SCBK"
 name = "Standard Chartered Kenya"
-aliases = ["Standard Chartered", "StanChart", "StanChart Kenya", "SCBK"]
+aliases = ["Standard Chartered", "StanChart", "Stanchart", "StanChart Kenya", "Standard Chartered Kenya", "SCBK"]
 sector = "Banking"
 type = "share"
 currency = "KES"
 status = "rank"
 notes = "high payout; dividend cut in 2026"
+[stock.ziidi]
+availability = "reported"
+last_verified = "2026-06-01"
+note = "Listed in published Ziidi Trader NSE catalogue (min 1 share via M-PESA / Kestrel Capital)"
 
 [[stock]]
 ticker = "SCOM"
@@ -160,6 +210,10 @@ type = "share"
 currency = "KES"
 status = "rank"
 notes = "biggest stock on the NSE by far"
+[stock.ziidi]
+availability = "reported"
+last_verified = "2026-06-01"
+note = "Listed in published Ziidi Trader NSE catalogue (min 1 share via M-PESA / Kestrel Capital)"
 
 [[stock]]
 ticker = "BRIT"
@@ -169,6 +223,10 @@ sector = "Insurance"
 type = "share"
 currency = "KES"
 status = "rank"
+[stock.ziidi]
+availability = "reported"
+last_verified = "2026-06-01"
+note = "Listed in published Ziidi Trader NSE catalogue (min 1 share via M-PESA / Kestrel Capital)"
 
 [[stock]]
 ticker = "CIC"
@@ -178,6 +236,10 @@ sector = "Insurance"
 type = "share"
 currency = "KES"
 status = "rank"
+[stock.ziidi]
+availability = "reported"
+last_verified = "2026-06-01"
+note = "Listed in published Ziidi Trader NSE catalogue (min 1 share via M-PESA / Kestrel Capital)"
 
 [[stock]]
 ticker = "JUB"
@@ -187,6 +249,10 @@ sector = "Insurance"
 type = "share"
 currency = "KES"
 status = "rank"
+[stock.ziidi]
+availability = "reported"
+last_verified = "2026-06-01"
+note = "Listed in published Ziidi Trader NSE catalogue (min 1 share via M-PESA / Kestrel Capital)"
 
 [[stock]]
 ticker = "KNRE"
@@ -197,6 +263,10 @@ type = "share"
 currency = "KES"
 status = "rank"
 notes = "state-controlled"
+[stock.ziidi]
+availability = "reported"
+last_verified = "2026-06-01"
+note = "Listed in published Ziidi Trader NSE catalogue (min 1 share via M-PESA / Kestrel Capital)"
 
 [[stock]]
 ticker = "LBTY"
@@ -206,6 +276,10 @@ sector = "Insurance"
 type = "share"
 currency = "KES"
 status = "rank"
+[stock.ziidi]
+availability = "reported"
+last_verified = "2026-06-01"
+note = "Listed in published Ziidi Trader NSE catalogue (min 1 share via M-PESA / Kestrel Capital)"
 
 [[stock]]
 ticker = "SLAM"
@@ -215,6 +289,10 @@ sector = "Insurance"
 type = "share"
 currency = "KES"
 status = "rank"
+[stock.ziidi]
+availability = "reported"
+last_verified = "2026-06-01"
+note = "Listed in published Ziidi Trader NSE catalogue (min 1 share via M-PESA / Kestrel Capital)"
 
 [[stock]]
 ticker = "EGAD"
@@ -225,6 +303,10 @@ type = "share"
 currency = "KES"
 status = "rank"
 notes = "coffee; thin trading likely"
+[stock.ziidi]
+availability = "reported"
+last_verified = "2026-06-01"
+note = "Listed in published Ziidi Trader NSE catalogue (min 1 share via M-PESA / Kestrel Capital)"
 
 [[stock]]
 ticker = "KAPC"
@@ -235,6 +317,10 @@ type = "share"
 currency = "KES"
 status = "rank"
 notes = "tea prices; thin trading likely"
+[stock.ziidi]
+availability = "reported"
+last_verified = "2026-06-01"
+note = "Listed in published Ziidi Trader NSE catalogue (min 1 share via M-PESA / Kestrel Capital)"
 
 [[stock]]
 ticker = "KUKZ"
@@ -245,6 +331,10 @@ type = "share"
 currency = "KES"
 status = "rank"
 notes = "avocados, macadamia"
+[stock.ziidi]
+availability = "reported"
+last_verified = "2026-06-01"
+note = "Listed in published Ziidi Trader NSE catalogue (min 1 share via M-PESA / Kestrel Capital)"
 
 [[stock]]
 ticker = "LIMT"
@@ -255,6 +345,10 @@ type = "share"
 currency = "KES"
 status = "rank"
 notes = "thin trading likely"
+[stock.ziidi]
+availability = "reported"
+last_verified = "2026-06-01"
+note = "Listed in published Ziidi Trader NSE catalogue (min 1 share via M-PESA / Kestrel Capital)"
 
 [[stock]]
 ticker = "SASN"
@@ -265,6 +359,10 @@ type = "share"
 currency = "KES"
 status = "rank"
 notes = "tea and coffee"
+[stock.ziidi]
+availability = "reported"
+last_verified = "2026-06-01"
+note = "Listed in published Ziidi Trader NSE catalogue (min 1 share via M-PESA / Kestrel Capital)"
 
 [[stock]]
 ticker = "WTK"
@@ -275,6 +373,10 @@ type = "share"
 currency = "KES"
 status = "rank"
 notes = "tea prices"
+[stock.ziidi]
+availability = "reported"
+last_verified = "2026-06-01"
+note = "Listed in published Ziidi Trader NSE catalogue (min 1 share via M-PESA / Kestrel Capital)"
 
 [[stock]]
 ticker = "KEGN"
@@ -285,6 +387,10 @@ type = "share"
 currency = "KES"
 status = "rank"
 notes = "hydro (rainfall), geothermal; state-controlled"
+[stock.ziidi]
+availability = "reported"
+last_verified = "2026-06-01"
+note = "Listed in published Ziidi Trader NSE catalogue (min 1 share via M-PESA / Kestrel Capital)"
 
 [[stock]]
 ticker = "KPLC"
@@ -295,6 +401,10 @@ type = "share"
 currency = "KES"
 status = "rank"
 notes = "tariffs, government policy"
+[stock.ziidi]
+availability = "reported"
+last_verified = "2026-06-01"
+note = "Listed in published Ziidi Trader NSE catalogue (min 1 share via M-PESA / Kestrel Capital)"
 
 [[stock]]
 ticker = "KPLC-P4"
@@ -305,6 +415,9 @@ type = "preference share"
 currency = "KES"
 status = "out"
 notes = "fixed-dividend instrument, not comparable"
+[stock.ziidi]
+availability = "unknown"
+note = "Confirm live availability in the M-PESA Ziidi Trader app"
 
 [[stock]]
 ticker = "KPLC-P7"
@@ -315,6 +428,9 @@ type = "preference share"
 currency = "KES"
 status = "out"
 notes = "same"
+[stock.ziidi]
+availability = "unknown"
+note = "Confirm live availability in the M-PESA Ziidi Trader app"
 
 [[stock]]
 ticker = "KPC"
@@ -325,6 +441,10 @@ type = "share"
 currency = "KES"
 status = "rank"
 notes = "IPO at KES 9.00, listed 10 Mar 2026; short history"
+[stock.ziidi]
+availability = "ipo_confirmed"
+last_verified = "2026-03-10"
+note = "IPO participation confirmed on Ziidi Trader; verify secondary-market availability in M-PESA"
 
 [[stock]]
 ticker = "TOTL"
@@ -335,6 +455,10 @@ type = "share"
 currency = "KES"
 status = "rank"
 notes = "fuel margins set by EPRA"
+[stock.ziidi]
+availability = "reported"
+last_verified = "2026-06-01"
+note = "Listed in published Ziidi Trader NSE catalogue (min 1 share via M-PESA / Kestrel Capital)"
 
 [[stock]]
 ticker = "UMME"
@@ -346,6 +470,10 @@ currency = "KES"
 status = "rank"
 reports_in = "UGX"
 notes = "Ugandan power distributor; check current business status"
+[stock.ziidi]
+availability = "reported"
+last_verified = "2026-06-01"
+note = "Listed in published Ziidi Trader NSE catalogue (min 1 share via M-PESA / Kestrel Capital)"
 
 [[stock]]
 ticker = "AMAC"
@@ -356,6 +484,10 @@ type = "share"
 currency = "KES"
 status = "rank"
 notes = "thin trading likely"
+[stock.ziidi]
+availability = "reported"
+last_verified = "2026-06-01"
+note = "Listed in published Ziidi Trader NSE catalogue (min 1 share via M-PESA / Kestrel Capital)"
 
 [[stock]]
 ticker = "BAT"
@@ -366,6 +498,10 @@ type = "share"
 currency = "KES"
 status = "rank"
 notes = "excise duty, high payout"
+[stock.ziidi]
+availability = "reported"
+last_verified = "2026-06-01"
+note = "Listed in published Ziidi Trader NSE catalogue (min 1 share via M-PESA / Kestrel Capital)"
 
 [[stock]]
 ticker = "BOC"
@@ -376,6 +512,10 @@ type = "share"
 currency = "KES"
 status = "rank"
 notes = "industrial gases; thin trading"
+[stock.ziidi]
+availability = "reported"
+last_verified = "2026-06-01"
+note = "Listed in published Ziidi Trader NSE catalogue (min 1 share via M-PESA / Kestrel Capital)"
 
 [[stock]]
 ticker = "CARB"
@@ -386,6 +526,10 @@ type = "share"
 currency = "KES"
 status = "rank"
 notes = "carbon dioxide producer"
+[stock.ziidi]
+availability = "reported"
+last_verified = "2026-06-01"
+note = "Listed in published Ziidi Trader NSE catalogue (min 1 share via M-PESA / Kestrel Capital)"
 
 [[stock]]
 ticker = "EABL"
@@ -396,6 +540,10 @@ type = "share"
 currency = "KES"
 status = "rank"
 notes = "excise duty, barley costs"
+[stock.ziidi]
+availability = "reported"
+last_verified = "2026-06-01"
+note = "Listed in published Ziidi Trader NSE catalogue (min 1 share via M-PESA / Kestrel Capital)"
 
 [[stock]]
 ticker = "FTGH"
@@ -405,6 +553,10 @@ sector = "Manufacturing and Allied"
 type = "share"
 currency = "KES"
 status = "rank"
+[stock.ziidi]
+availability = "reported"
+last_verified = "2026-06-01"
+note = "Listed in published Ziidi Trader NSE catalogue (min 1 share via M-PESA / Kestrel Capital)"
 
 [[stock]]
 ticker = "SKL"
@@ -415,6 +567,10 @@ type = "share"
 currency = "KES"
 status = "rank"
 notes = "recent small listing; business to research"
+[stock.ziidi]
+availability = "reported"
+last_verified = "2026-06-01"
+note = "Listed in published Ziidi Trader NSE catalogue (min 1 share via M-PESA / Kestrel Capital)"
 
 [[stock]]
 ticker = "UNGA"
@@ -425,6 +581,10 @@ type = "share"
 currency = "KES"
 status = "rank"
 notes = "maize and wheat prices"
+[stock.ziidi]
+availability = "reported"
+last_verified = "2026-06-01"
+note = "Listed in published Ziidi Trader NSE catalogue (min 1 share via M-PESA / Kestrel Capital)"
 
 [[stock]]
 ticker = "CGEN"
@@ -435,6 +595,10 @@ type = "share"
 currency = "KES"
 status = "rank"
 notes = "motorcycles and machinery"
+[stock.ziidi]
+availability = "reported"
+last_verified = "2026-06-01"
+note = "Listed in published Ziidi Trader NSE catalogue (min 1 share via M-PESA / Kestrel Capital)"
 
 [[stock]]
 ticker = "CRWN"
@@ -444,6 +608,10 @@ sector = "Construction and Allied"
 type = "share"
 currency = "KES"
 status = "rank"
+[stock.ziidi]
+availability = "reported"
+last_verified = "2026-06-01"
+note = "Listed in published Ziidi Trader NSE catalogue (min 1 share via M-PESA / Kestrel Capital)"
 
 [[stock]]
 ticker = "PORT"
@@ -453,6 +621,10 @@ sector = "Construction and Allied"
 type = "share"
 currency = "KES"
 status = "rank"
+[stock.ziidi]
+availability = "reported"
+last_verified = "2026-06-01"
+note = "Listed in published Ziidi Trader NSE catalogue (min 1 share via M-PESA / Kestrel Capital)"
 
 [[stock]]
 ticker = "ARM"
@@ -463,6 +635,9 @@ type = "share"
 currency = "KES"
 status = "out"
 notes = "suspended since 2018, in receivership"
+[stock.ziidi]
+availability = "suspended"
+note = "Suspended on NSE; trading unavailable"
 
 [[stock]]
 ticker = "BAMB"
@@ -473,6 +648,9 @@ type = "share"
 currency = "KES"
 status = "out"
 notes = "suspended after the Amsons takeover in 2025"
+[stock.ziidi]
+availability = "suspended"
+note = "Suspended on NSE; trading unavailable"
 
 [[stock]]
 ticker = "CABL"
@@ -483,6 +661,9 @@ type = "share"
 currency = "KES"
 status = "out"
 notes = "suspended June 2025"
+[stock.ziidi]
+availability = "suspended"
+note = "Suspended on NSE; trading unavailable"
 
 [[stock]]
 ticker = "DCON"
@@ -493,6 +674,9 @@ type = "share"
 currency = "KES"
 status = "out"
 notes = "suspended, in administration"
+[stock.ziidi]
+availability = "suspended"
+note = "Suspended on NSE; trading unavailable"
 
 [[stock]]
 ticker = "EVRD"
@@ -503,6 +687,10 @@ type = "share"
 currency = "KES"
 status = "watch"
 notes = "penny stock"
+[stock.ziidi]
+availability = "reported"
+last_verified = "2026-06-01"
+note = "Listed in published Ziidi Trader NSE catalogue (min 1 share via M-PESA / Kestrel Capital)"
 
 [[stock]]
 ticker = "HBE"
@@ -513,6 +701,9 @@ type = "share"
 currency = "KES"
 status = "watch"
 notes = "no recent trades shown"
+[stock.ziidi]
+availability = "unknown"
+note = "Confirm live availability in the M-PESA Ziidi Trader app"
 
 [[stock]]
 ticker = "KQ"
@@ -523,6 +714,10 @@ type = "share"
 currency = "KES"
 status = "rank"
 notes = "fuel prices, tourism, government support"
+[stock.ziidi]
+availability = "reported"
+last_verified = "2026-06-01"
+note = "Listed in published Ziidi Trader NSE catalogue (min 1 share via M-PESA / Kestrel Capital)"
 
 [[stock]]
 ticker = "LKL"
@@ -533,6 +728,10 @@ type = "share"
 currency = "KES"
 status = "rank"
 notes = "textbook demand, curriculum"
+[stock.ziidi]
+availability = "reported"
+last_verified = "2026-06-01"
+note = "Listed in published Ziidi Trader NSE catalogue (min 1 share via M-PESA / Kestrel Capital)"
 
 [[stock]]
 ticker = "NBV"
@@ -543,6 +742,10 @@ type = "share"
 currency = "KES"
 status = "watch"
 notes = "penny stock"
+[stock.ziidi]
+availability = "reported"
+last_verified = "2026-06-01"
+note = "Listed in published Ziidi Trader NSE catalogue (min 1 share via M-PESA / Kestrel Capital)"
 
 [[stock]]
 ticker = "NMG"
@@ -553,6 +756,10 @@ type = "share"
 currency = "KES"
 status = "rank"
 notes = "advertising revenue"
+[stock.ziidi]
+availability = "reported"
+last_verified = "2026-06-01"
+note = "Listed in published Ziidi Trader NSE catalogue (min 1 share via M-PESA / Kestrel Capital)"
 
 [[stock]]
 ticker = "SGL"
@@ -563,6 +770,10 @@ type = "share"
 currency = "KES"
 status = "rank"
 notes = "advertising revenue"
+[stock.ziidi]
+availability = "reported"
+last_verified = "2026-06-01"
+note = "Listed in published Ziidi Trader NSE catalogue (min 1 share via M-PESA / Kestrel Capital)"
 
 [[stock]]
 ticker = "SMER"
@@ -572,6 +783,10 @@ sector = "Commercial and Services"
 type = "share"
 currency = "KES"
 status = "rank"
+[stock.ziidi]
+availability = "reported"
+last_verified = "2026-06-01"
+note = "Listed in published Ziidi Trader NSE catalogue (min 1 share via M-PESA / Kestrel Capital)"
 
 [[stock]]
 ticker = "SCAN"
@@ -582,6 +797,10 @@ type = "share"
 currency = "KES"
 status = "rank"
 notes = "advertising"
+[stock.ziidi]
+availability = "reported"
+last_verified = "2026-06-01"
+note = "Listed in published Ziidi Trader NSE catalogue (min 1 share via M-PESA / Kestrel Capital)"
 
 [[stock]]
 ticker = "TPSE"
@@ -592,6 +811,10 @@ type = "share"
 currency = "KES"
 status = "rank"
 notes = "tourism"
+[stock.ziidi]
+availability = "reported"
+last_verified = "2026-06-01"
+note = "Listed in published Ziidi Trader NSE catalogue (min 1 share via M-PESA / Kestrel Capital)"
 
 [[stock]]
 ticker = "UCHM"
@@ -602,6 +825,10 @@ type = "share"
 currency = "KES"
 status = "watch"
 notes = "penny stock, restructuring"
+[stock.ziidi]
+availability = "reported"
+last_verified = "2026-06-01"
+note = "Listed in published Ziidi Trader NSE catalogue (min 1 share via M-PESA / Kestrel Capital)"
 
 [[stock]]
 ticker = "XPRS"
@@ -612,6 +839,10 @@ type = "share"
 currency = "KES"
 status = "rank"
 notes = "logistics"
+[stock.ziidi]
+availability = "reported"
+last_verified = "2026-06-01"
+note = "Listed in published Ziidi Trader NSE catalogue (min 1 share via M-PESA / Kestrel Capital)"
 
 [[stock]]
 ticker = "CTUM"
@@ -622,6 +853,10 @@ type = "share"
 currency = "KES"
 status = "rank"
 notes = "trades at a discount to its assets"
+[stock.ziidi]
+availability = "reported"
+last_verified = "2026-06-01"
+note = "Listed in published Ziidi Trader NSE catalogue (min 1 share via M-PESA / Kestrel Capital)"
 
 [[stock]]
 ticker = "HAFR"
@@ -632,6 +867,10 @@ type = "share"
 currency = "KES"
 status = "watch"
 notes = "penny stock"
+[stock.ziidi]
+availability = "reported"
+last_verified = "2026-06-01"
+note = "Listed in published Ziidi Trader NSE catalogue (min 1 share via M-PESA / Kestrel Capital)"
 
 [[stock]]
 ticker = "KURV"
@@ -642,6 +881,10 @@ type = "share"
 currency = "KES"
 status = "watch"
 notes = "no recent trades shown"
+[stock.ziidi]
+availability = "reported"
+last_verified = "2026-06-01"
+note = "Listed in published Ziidi Trader NSE catalogue (min 1 share via M-PESA / Kestrel Capital)"
 
 [[stock]]
 ticker = "OCH"
@@ -651,6 +894,10 @@ sector = "Investment"
 type = "share"
 currency = "KES"
 status = "rank"
+[stock.ziidi]
+availability = "reported"
+last_verified = "2026-06-01"
+note = "Listed in published Ziidi Trader NSE catalogue (min 1 share via M-PESA / Kestrel Capital)"
 
 [[stock]]
 ticker = "TCL"
@@ -661,6 +908,9 @@ type = "share"
 currency = "KES"
 status = "out"
 notes = "suspended June 2025"
+[stock.ziidi]
+availability = "suspended"
+note = "Suspended on NSE; trading unavailable"
 
 [[stock]]
 ticker = "NSE"
@@ -671,6 +921,10 @@ type = "share"
 currency = "KES"
 status = "rank"
 notes = "earns from trading turnover"
+[stock.ziidi]
+availability = "reported"
+last_verified = "2026-06-01"
+note = "Listed in published Ziidi Trader NSE catalogue (min 1 share via M-PESA / Kestrel Capital)"
 
 [[stock]]
 ticker = "MSC"
@@ -681,6 +935,9 @@ type = "share"
 currency = "KES"
 status = "out"
 notes = "suspended since 2019"
+[stock.ziidi]
+availability = "suspended"
+note = "Suspended on NSE; trading unavailable"
 
 [[stock]]
 ticker = "ALP"
@@ -690,7 +947,10 @@ sector = "Real Estate Investment Trusts"
 type = "REIT"
 currency = "USD"
 status = "watch"
-notes = "listed 11 Mar 2026, **priced in US dollars**"
+notes = "listed 11 Mar 2026, priced in US dollars"
+[stock.ziidi]
+availability = "unknown"
+note = "Confirm live availability in the M-PESA Ziidi Trader app"
 
 [[stock]]
 ticker = "LAPR"
@@ -701,6 +961,9 @@ type = "REIT"
 currency = "KES"
 status = "watch"
 notes = "no recent trades shown"
+[stock.ziidi]
+availability = "unknown"
+note = "Confirm live availability in the M-PESA Ziidi Trader app"
 
 [[stock]]
 ticker = "TRFC"
@@ -711,6 +974,9 @@ type = "REIT"
 currency = "USD"
 status = "watch"
 notes = "not verified yet; the name suggests US-dollar pricing"
+[stock.ziidi]
+availability = "unknown"
+note = "Confirm live availability in the M-PESA Ziidi Trader app"
 
 [[stock]]
 ticker = "GLD"
@@ -721,6 +987,10 @@ type = "gold ETF"
 currency = "KES"
 status = "out"
 notes = "tracks gold, not a company"
+[stock.ziidi]
+availability = "reported"
+last_verified = "2026-06-01"
+note = "Listed in published Ziidi Trader NSE catalogue (min 1 share via M-PESA / Kestrel Capital)"
 
 [[stock]]
 ticker = "SMWF"
@@ -731,4 +1001,23 @@ type = "global ETF"
 currency = "KES"
 status = "out"
 notes = "tracks world stocks"
+[stock.ziidi]
+availability = "reported"
+last_verified = "2026-06-01"
+note = "Listed in published Ziidi Trader NSE catalogue (min 1 share via M-PESA / Kestrel Capital)"
 
+[[stock]]
+ticker = "WSAB"
+exchange_symbol = "WSAB.E0000"
+isin = "KE9940002216"
+name = "WSA Banking Index ETF"
+aliases = ["WSA Banking Index ETF", "WSAB", "Wall Street Africa Banking ETF"]
+sector = "Exchange Traded Funds"
+type = "ETF"
+currency = "KES"
+status = "watch"
+notes = "Listed 7 Dec 2026; tracks Kenyan listed banks in KES (ETF, watched alongside equities)"
+[stock.ziidi]
+availability = "confirmed"
+last_verified = "2026-12-07"
+note = "Issuer listing announcement explicitly confirms trading on Safaricom Ziidi Trader"
